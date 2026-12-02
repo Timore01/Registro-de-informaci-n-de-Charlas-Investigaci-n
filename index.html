@@ -162,8 +162,8 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejC">Cargar ejemplo</button>
   </div>
   <form id="fC" novalidate>
-    <div class="wordbox"><div><h2>¿Ya tienes el informe en Word?</h2><p>Súbelo (.docx, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
-      <button class="btn pri" type="button" id="wordBtn">Subir informe Word</button><input type="file" id="word" accept=".docx" hidden><div id="wStatus" class="wst" role="status"></div></div>
+    <div class="wordbox"><div><h2>¿Ya tienes el informe en Word o PDF?</h2><p>Súbelo (.docx o .pdf, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
+      <button class="btn pri" type="button" id="wordBtn">Subir informe (Word o PDF)</button><input type="file" id="word" accept=".docx,.pdf" hidden><div id="wStatus" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label><span class="req">Fecha de la charla</span><input type="date" name="fecha"></label>
       <label><span class="req">Tipo de charla</span><select name="tipo"><option value="">Seleccionar</option><option>Presencial</option><option>Virtual</option><option>Magistral</option></select></label>
@@ -256,8 +256,8 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejI">Cargar ejemplo</button>
   </div>
   <form id="fI" novalidate>
-    <div class="wordbox"><div><h2>¿Ya tienes el estudio en Word?</h2><p>Súbelo (.docx, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
-      <button class="btn pri" type="button" id="wordBtnI">Subir estudio Word</button><input type="file" id="wordI" accept=".docx" hidden><div id="wStatusI" class="wst" role="status"></div></div>
+    <div class="wordbox"><div><h2>¿Ya tienes el estudio en Word o PDF?</h2><p>Súbelo (.docx o .pdf, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
+      <button class="btn pri" type="button" id="wordBtnI">Subir estudio (Word o PDF)</button><input type="file" id="wordI" accept=".docx,.pdf" hidden><div id="wStatusI" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label class="full"><span class="req">Título de la investigación</span><input name="titulo"></label>
       <label class="full"><span class="req">Autor(es)</span><input name="autores" placeholder="Separar con comas"></label>
@@ -537,6 +537,56 @@ async function readDocx(file){const buf=await file.arrayBuffer(),pics=[];
   const text=[...doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li")].map(e=>e.textContent.trim()).filter(Boolean).join("\n");
   const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=p.cap||`imagen-${i+1}`;bl.sec=p.sec||"res";return bl});
   return{text,tables,blobs}}
+/* ---------- lector de PDF (pdf.js, se carga solo cuando se necesita) ---------- */
+const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+const loadScript=src=>new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=src;sc.onload=ok;sc.onerror=no;document.head.append(sc)});
+async function loadPdfjs(){if(window.pdfjsLib)return;await loadScript(PDFJS+"pdf.worker.min.js");await loadScript(PDFJS+"pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js"}
+const secOfT=t=>{const n=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*/,"").trim();
+  return /^anexo/.test(n)?"anx":/^metodolog/.test(n)?"met":/^resultados/.test(n)?"res":/^(materiales y metodos|analisis de suelo)/.test(n)?"suelo":/^(conclusion|discusion)/.test(n)?"res":null};
+async function readPdf(file){await loadPdfjs();
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  const allP=[],blobs=[],seen=new Set();let secNow="res";
+  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+  for(let pn=1;pn<=pdf.numPages;pn++){const page=await pdf.getPage(pn),tc=await page.getTextContent();
+    /* líneas → párrafos (une los renglones cortados por el ancho de página) */
+    const lines=[];let cur=null;
+    for(const it of tc.items){if(!("str" in it))continue;const y=it.transform[5],h=Math.abs(it.transform[3])||it.height||10;
+      if(!it.str&&!it.hasEOL)continue;
+      /* superíndices y subíndices (m², P₂O₅) siguen en la misma línea */
+      const same=cur&&(Math.abs(y-cur.y)<=Math.max(h,cur.h)*.5||(h<cur.h*.85&&Math.abs(y-cur.y)<cur.h*.75));
+      if(!same){cur={y,h,t:"",x1:0};lines.push(cur)}cur.t+=it.str;cur.x1=Math.max(cur.x1,it.transform[4]+(it.width||0));if(it.hasEOL)cur=null}
+    const ps=[],ls=lines.filter(l=>l.t.trim()),maxR=Math.max(0,...ls.map(l=>l.x1)),gs=ls.slice(1).map((l,i)=>ls[i].y-l.y).filter(g=>g>0&&g<ls[0].h*3).sort((a,b)=>a-b),med=gs.length?gs[gs.length>>1]:12;
+    for(const l of ls){const t=l.t.replace(/\s+/g," ").trim();if(!t)continue;const prev=ps[ps.length-1],gap=prev?prev.yLast-l.y:0;
+      const starts=/^([•▪●◦\-–]\s|\d+(\.\d+)*[.)]\s|(figura|cuadro|tabla|imagen|foto)\s*\d|[A-ZÁÉÍÓÚÑ][^:.]{1,45}:)/i.test(t)||(t.length<80&&/^(\d+[.)]\s*)?(introducci|antecedentes|materiales y m|tratamientos|metodolog|factores en|resultados|discusi|conclusi|recomendaci|anexo|referencias|bibliograf)/i.test(t));
+      /* un renglón corto y solo (un título) no se une con el texto que sigue */
+      const title=prev&&prev.x1<maxR*.82; /* el renglón anterior no llegó al margen: ahí terminó su párrafo o título */
+      const capCont=prev&&/^(figura|cuadro|tabla|imagen|foto)\s*\d/i.test(prev.t)&&/^[a-záéíóúñ(]/.test(t)&&t.length<90&&gap>0&&gap<med*2;
+      if(!capCont&&(!prev||gap<0||gap>med*1.3||gap>l.h*2.4||starts||title))ps.push({t,y:l.y,yLast:l.y,n:1,x1:l.x1});else{prev.t+=(/-$/.test(prev.t)?"":" ")+t;prev.yLast=l.y;prev.n++;prev.x1=l.x1}}
+    /* imágenes con su posición en la página */
+    const ops=await page.getOperatorList(),O=pdfjsLib.OPS,st=[],ims=[];let ctm=[1,0,0,1,0,0];
+    ops.fnArray.forEach((fn,i)=>{const a=ops.argsArray[i];if(fn===O.save)st.push(ctm);else if(fn===O.restore)ctm=st.pop()||ctm;else if(fn===O.transform)ctm=mul(ctm,a);
+      else if(fn===O.paintImageXObject||fn===O.paintJpegXObject)ims.push({name:a[0],top:ctm[5]+Math.max(0,ctm[3]),w:Math.hypot(ctm[0],ctm[1]),h:Math.hypot(ctm[2],ctm[3])})});
+    /* recorre texto e imágenes de arriba hacia abajo para saber en qué sección está cada imagen */
+    const ev=[...ps.map(p=>({k:"p",y:p.y,p})),...ims.filter(m=>m.w>=60&&m.h>=60).map(m=>({k:"i",y:m.top,m}))].sort((a,b)=>b.y-a.y);
+    let lastImg=null;
+    for(const e of ev){if(e.k==="p"){const t=e.p.t,sc=secOfT(t);if(sc&&(t.length<120||/^[^:]{0,60}:/.test(t)))secNow=sc;
+        if(lastImg&&!lastImg.cap&&/^(figura|fig\.|foto|imagen)\s*\d/i.test(t))lastImg.cap=t;lastImg=null;allP.push(t);continue}
+      if(seen.has(e.m.name))continue;seen.add(e.m.name);
+      try{const store=e.m.name.startsWith("g_")?page.commonObjs:page.objs;
+        const obj=await new Promise(res=>{const tm=setTimeout(()=>res(null),4000);try{store.get(e.m.name,o=>{clearTimeout(tm);res(o)})}catch(_){clearTimeout(tm);res(null)}});
+        if(!obj||obj.width*obj.height<40000)continue;const cv=document.createElement("canvas");cv.width=obj.width;cv.height=obj.height;const cx=cv.getContext("2d");
+        if(obj.bitmap)cx.drawImage(obj.bitmap,0,0);else if(obj.data){const id=cx.createImageData(obj.width,obj.height),d=obj.data,n=obj.width*obj.height;
+          if(obj.kind===3)id.data.set(d.subarray(0,n*4));else if(obj.kind===2){for(let i=0,j=0;i<n;i++,j+=3){id.data[i*4]=d[j];id.data[i*4+1]=d[j+1];id.data[i*4+2]=d[j+2];id.data[i*4+3]=255}}else continue;cx.putImageData(id,0,0)}else continue;
+        const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));if(!bl)continue;const info={sec:secNow,cap:""};bl.name="";bl.sec=secNow;bl._info=info;lastImg=info;blobs.push(bl)}catch(_){}}
+  }
+  blobs.forEach((b,i)=>{b.name=b._info.cap||`imagen-${i+1}`});
+  return{text:allP.join("\n"),tables:[],blobs,pdf:true}}
+async function readFile(file){const ext=(file.name.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase();
+  if(file.size>15*1024*1024)throw{msg:"El archivo supera los 15 MB."};
+  if(ext==="pdf"){try{return await readPdf(file)}catch(e){throw{msg:window.pdfjsLib?"No se pudo leer el PDF. ¿Está protegido o dañado?":"No se pudo cargar el lector de PDF. Revisa tu conexión e inténtalo de nuevo."}}}
+  if(ext==="docx"){if(!window.mammoth)throw{msg:"No se pudo cargar el lector de Word. Revisa tu conexión e inténtalo de nuevo."};return await readDocx(file)}
+  throw{msg:ext==="doc"?"Los archivos .doc antiguos no se pueden leer: ábrelo en Word y guárdalo como .docx o PDF.":"Solo se pueden leer archivos Word (.docx) o PDF."}}
+const noText=r=>r.pdf?"El PDF no tiene texto que se pueda leer (parece escaneado). Sube el Word o un PDF generado desde Word.":"El documento no tiene texto que se pueda leer.";
 const getSample=async()=>window.claude?.use?await window.claude.use("sample").catch(()=>null):null;
 
 /* ---------- CHARLA ---------- */
@@ -574,7 +624,7 @@ function render(){const o=data();live.innerHTML=ficha(o,fotos.get().map(x=>x.url
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addGuest").onclick=()=>{addGuest();guests.lastChild.querySelector("input").focus()};
 $("#wordBtn").onclick=()=>$("#word").click();
-$("#word").onchange=e=>{const w=e.target.files[0];if(w&&w.size>15*1024*1024){e.target.value="";toast("#toastC","El Word supera los 15 MB.");return}render();if(w)fromWord(w)};
+$("#word").onchange=e=>{const w=e.target.files[0];if(w&&w.size>15*1024*1024){e.target.value="";ws("El archivo supera los 15 MB.",1);return}render();if(w)fromWord(w)};
 /* ---- autocompletar desde Word ---- */
 const ws=(t,err)=>{const el=$("#wStatus");el.textContent=t;el.classList.toggle("err",!!err)};
 const OF=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TI=["Presencial","Virtual","Magistral"],TE=TEMAS.map(t=>t[0]);
@@ -613,12 +663,9 @@ function applyAuto(o){f.querySelectorAll(".auto").forEach(e=>e.classList.remove(
 f.addEventListener("input",e=>{e.target.classList?.remove("auto");e.target.closest?.(".auto")?.classList.remove("auto")});
 let busy=false;
 async function fromWord(file){if(busy)return;busy=true;$("#wordBtn").disabled=true;
-  try{if(!/\.docx$/i.test(file.name)){ws("Solo se pueden leer archivos .docx. Si es .doc, guárdalo como .docx desde Word.",1);return}
-    if(!window.mammoth){ws("No se pudo cargar el lector de Word. Revisa tu conexión e inténtalo de nuevo.",1);return}
-    ws("Leyendo el documento…");const buf=await file.arrayBuffer(),pics=[];
-    const {value:text}=await mammoth.extractRawText({arrayBuffer:buf});
-    await mammoth.convertToHtml({arrayBuffer:buf},{convertImage:mammoth.images.imgElement(img=>img.read("base64").then(b=>{if(/image\/(jpeg|png|webp)/.test(img.contentType))pics.push({type:img.contentType,b});return{src:""}}))});
-    if(!text.trim()){ws("El documento no tiene texto que se pueda leer.",1);return}
+  try{ws("Leyendo el documento…");let rd;try{rd=await readFile(file)}catch(e){ws(e?.msg||"No se pudo leer el documento.",1);return}
+    const text=rd.text;
+    if(!text.trim()){ws(noText(rd),1);return}
     let o=null,how="";const sample=window.claude?.use?await window.claude.use("sample").catch(()=>null):null;
     if(sample){ws("Ordenando la información con Claude… (puede tardar unos segundos)");
       try{o=await sample.json(`Eres un asistente que extrae datos de un informe de charla técnica agrícola (empresa de fertilizantes en Perú) para llenar un formulario.\nResponde SOLO con un objeto JSON con estas claves (usa "" o [] si el dato no aparece; NO inventes datos):\n${Object.entries(FIELDS).map(([k,d])=>`- ${k}: ${d}`).join("\n")}\n\nINFORME:\n"""\n${text.slice(0,60000)}\n"""`,{modelTier:"quick"});how="Claude"}
@@ -626,9 +673,9 @@ async function fromWord(file){if(busy)return;busy=true;$("#wordBtn").disabled=tr
     if(!o){o=byLabels(text);how="etiquetas"}
     let n=applyAuto(clean(o));
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.local.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
-    let fotosN=0;if(pics.length){const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=`foto-${i+1}`;return bl}).sort((a,b)=>b.size-a.size).slice(0,3);fotos.set(blobs);fotosN=blobs.length;render()}
-    ws(n?`Listo: se completaron ${n} campo(s)${fotosN?` y ${fotosN} foto(s)`:""} (lectura por ${how}). Los campos marcados en amarillo vienen del Word: revísalos y completa lo que falte.`:"No encontré datos reconocibles en el documento. Completa el formulario a mano.",!n)}
-  catch(e){ws("No se pudo leer el documento. ¿Es un .docx válido?",1)}
+    let fotosN=0;if(rd.blobs.length){const blobs=rd.blobs.slice().sort((a,b)=>b.size-a.size).slice(0,3);fotos.set(blobs);fotosN=blobs.length;render()}
+    ws(n?`Listo: se completaron ${n} campo(s)${fotosN?` y ${fotosN} foto(s)`:""} (lectura por ${how}). Los campos marcados en amarillo vienen del documento: revísalos y completa lo que falte.`:"No encontré datos reconocibles en el documento. Completa el formulario a mano.",!n)}
+  catch(e){ws("No se pudo leer el documento. ¿Es un Word (.docx) o PDF válido?",1)}
   finally{busy=false;$("#wordBtn").disabled=false}}
 f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{expositores:"Indica al menos un expositor.",fotos:"Adjunta al menos 1 foto."});if(m.length){toast("#toastC",`Faltan ${m.length} campo(s) obligatorio(s).`);return}
   saveIt(o)};
@@ -692,7 +739,7 @@ const SEC={organizador:["organizador","organizadores","responsable"],cliente:["c
 const nrm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*|^\d+(\.\d+)*\s*/,"").replace(/\s+/g," ").trim();
 function bySections(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(l=>l&&!/^(figura|fig\.|cuadro|tabla|foto)\s*\d+[.:]/i.test(l)),o={},all=[];
   for(const [k,ls] of Object.entries(SEC))for(const l of ls)all.push([k,l]);all.sort((a,b)=>b[1].length-a[1].length);
-  const head=line=>{const n=nrm(line).replace(/(?<!:.*)[.]+$/,"");if(n.length>60&&!n.includes(":"))return null;for(const [k,l] of all){if(n===l||n===l+":"||n.startsWith(l+":"))return[k,line.includes(":")?line.slice(line.indexOf(":")+1).trim():""]}return null};
+  const head=line=>{if(!/^[\dA-ZÁÉÍÓÚÑ•]/.test(line.trim()))return null;const n=nrm(line).replace(/(?<!:.*)[.]+$/,"");if(n.length>60&&!n.includes(":"))return null;for(const [k,l] of all){if(n===l||n===l+":"||n.startsWith(l+":"))return[k,line.includes(":")?line.slice(line.indexOf(":")+1).trim():""]}return null};
   for(let i=0;i<lines.length;i++){const h=head(lines[i]);if(!h||h[0]==="_stop"||o[h[0]])continue;let v=h[1];
     if(!v){const acc=[];for(let j=i+1;j<lines.length&&!head(lines[j]);j++)acc.push(lines[j]);v=acc.join("\n")}if(v)o[h[0]]=v}
   if(!o.titulo&&lines[0]&&!head(lines[0]))o.titulo=lines[0];if(!o.autores&&lines[1]&&!head(lines[1])&&lines[1].length<300&&o.titulo===lines[0])o.autores=lines[1];return o}
@@ -712,11 +759,9 @@ function applyI(o,tables,tIdx){f.querySelectorAll(".auto").forEach(e=>e.classLis
   render();return n}
 let busyI=false;
 async function fromWordI(file){if(busyI)return;busyI=true;$("#wordBtnI").disabled=true;
-  try{if(!/\.docx$/i.test(file.name)){wsI("Solo se pueden leer archivos .docx. Si es .doc, guárdalo como .docx desde Word.",1);return}
-    if(file.size>15*1024*1024){wsI("El Word supera los 15 MB.",1);return}
-    if(!window.mammoth){wsI("No se pudo cargar el lector de Word. Revisa tu conexión e inténtalo de nuevo.",1);return}
-    wsI("Leyendo el documento…");const {text,tables,blobs}=await readDocx(file);
-    if(!text.trim()){wsI("El documento no tiene texto que se pueda leer.",1);return}
+  try{wsI("Leyendo el documento…");let rd;try{rd=await readFile(file)}catch(e){wsI(e?.msg||"No se pudo leer el documento.",1);return}
+    const {text,tables,blobs}=rd;
+    if(!text.trim()){wsI(noText(rd),1);return}
     let o=null,how="secciones",tIdx=tables.findIndex(t=>t.cols.some(c=>/tratamiento/i.test(c)));
     const sample=await getSample();
     if(sample){wsI("Ordenando la información con Claude… (puede tardar unos segundos)");
@@ -728,8 +773,8 @@ async function fromWordI(file){if(busyI)return;busyI=true;$("#wordBtnI").disable
     let n=applyI(o,tables,tIdx);
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.localidad.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
     if(blobs.length){const by=k=>blobs.filter(b=>b.sec===k);iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
-    wsI(n?`Listo: se completaron ${n} campo(s)${tables.length?`, ${tables.length} tabla(s)`:""}${blobs.length?` y ${blobs.length} imagen(es), ubicadas según la sección donde aparecen en el Word`:""} — lectura por ${how}. Revisa lo marcado en amarillo.`:"No encontré secciones reconocibles. Completa el formulario a mano.",!n)}
-  catch(e){wsI("No se pudo leer el documento. ¿Es un .docx válido?",1)}
+    wsI(n?`Listo: se completaron ${n} campo(s)${tables.length?`, ${tables.length} tabla(s)`:""}${blobs.length?` y ${blobs.length} imagen(es), ubicadas según la sección donde aparecen en el documento`:""} — lectura por ${how}. Revisa lo marcado en amarillo.`:"No encontré secciones reconocibles. Completa el formulario a mano.",!n)}
+  catch(e){wsI("No se pudo leer el documento. ¿Es un Word (.docx) o PDF válido?",1)}
   finally{busyI=false;$("#wordBtnI").disabled=false;$("#wordI").value=""}}
 $("#wordBtnI").onclick=()=>$("#wordI").click();
 $("#wordI").onchange=e=>{const w=e.target.files[0];if(w)fromWordI(w)};
