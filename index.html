@@ -282,6 +282,10 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Departamento</span><select name="departamento" class="dep"><option value="">Seleccionar</option></select></label>
       <label><span>Provincia</span><select name="provincia"><option value="">Elige el departamento</option></select></label>
       <label><span>Distrito</span><select name="distrito"><option value="">Elige la provincia</option></select></label>
+      <label><span>Latitud</span><input name="latitud" placeholder="Ej.: 9°28'33'' S  o  -9.4758"></label>
+      <label><span>Longitud</span><input name="longitud" placeholder="Ej.: 78°18'23'' O  o  -78.3064"></label>
+      <label><span>Altitud (msnm)</span><input name="altitud" inputmode="decimal" placeholder="Ej.: 45"></label>
+      <div class="lbl"><span>Ubicación en el mapa</span><p class="help" id="mapLink">Completa latitud y longitud para ver el punto en el mapa.</p></div>
       <label class="full"><span class="req">Cultivo</span><input name="cultivo" placeholder="Ej.: mango Kent, 4 × 3 m, 833 plantas/ha"></label>
       <label class="full"><span>Suelo</span><input name="suelo" placeholder="Ej.: franco arenoso"></label>
       <div class="lbl full"><span>Análisis de suelo</span>
@@ -557,7 +561,8 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
     if(meta.length)ch.push(para(meta.join(" · "),{run:{size:18,color:"555555"}}));
     h("1. Introducción");txt(o.introduccion);
     if(o.antecedentes){h("2. Antecedentes y manejo agronómico");txt(o.antecedentes)}
-    h("3. Materiales y métodos");lab("Localidad",[o.localidad,ub].filter(Boolean).join(" — "));lab("Cultivo",o.cultivo);lab("Suelo",o.suelo);await figs(im("suelo"),"Figura");lab("Diseño experimental",o.diseno);
+    h("3. Materiales y métodos");lab("Localidad",[o.localidad,ub].filter(Boolean).join(" — "));
+    if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");lab("Cultivo",o.cultivo);lab("Suelo",o.suelo);await figs(im("suelo"),"Figura");lab("Diseño experimental",o.diseno);
     if(o.trat?.rows?.length){h("4. Tratamientos");ch.push(para("Cuadro 1. Tratamientos en estudio.",{run:{bold:true,size:18}}));tbl(o.trat)}
     h("5. Metodología");txt(o.metodologia);await figs(im("met"),"Figura");
     if(o.parametros){h("6. Factores en estudio");txt(o.parametros)}
@@ -662,6 +667,22 @@ async function readFile(file){const ext=(file.name.match(/\.([a-z0-9]+)$/i)||[])
   throw{msg:ext==="doc"?"Los archivos .doc antiguos no se pueden leer: ábrelo en Word y guárdalo como .docx o PDF.":"Solo se pueden leer archivos Word (.docx) o PDF."}}
 const noText=r=>r.pdf?"El PDF no tiene texto que se pueda leer (parece escaneado). Sube el Word o un PDF generado desde Word.":"El documento no tiene texto que se pueda leer.";
 const getSample=async()=>window.claude?.use?await window.claude.use("sample").catch(()=>null):null;
+
+/* ---------- coordenadas: grados-minutos-segundos o decimales → decimal (en Perú: Sur y Oeste) ---------- */
+function toDec(v,isLat){const t=String(v||"").trim();if(!t)return null;const nums=(t.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")));if(!nums.length)return null;
+  let d=nums[0]+(nums[1]||0)/60+(nums[2]||0)/3600;if(/^\s*-/.test(t))d=-Math.abs(d);
+  else if(isLat?/\b(s|sur)\b|s\s*$/i.test(t):/\b(o|oeste|w|west)\b|[ow]\s*$/i.test(t))d=-d;
+  else if(isLat?/\b(n|norte)\b/i.test(t):/\b(e|este)\b/i.test(t))d=Math.abs(d);
+  else if(nums.length>1)d=-d; /* sin hemisferio y en grados-minutos: se asume Perú (Sur/Oeste) */
+  return isFinite(d)&&Math.abs(d)<=(isLat?90:180)?d:null}
+const mapUrl=(la,lo)=>{const a=toDec(la,true),b=toDec(lo,false);return a!=null&&b!=null?`https://www.google.com/maps?q=${a.toFixed(6)},${b.toFixed(6)}`:""};
+function coordsFrom(text){const t=String(text||"").replace(/[´’′]/g,"'").replace(/[″”]/g,"''"),o={};
+  const la=t.match(/latitud\s*:?\s*(-?[0-9°º'".,\s]+?(?:\s*(?:sur|norte|[SN])\b)?)(?=\s*(?:longitud|,|;|\.\s|$))/i);if(la)o.latitud=la[1].trim().replace(/[.,]$/,"");
+  const lo=t.match(/longitud\s*:?\s*(-?[0-9°º'".,\s]+?(?:\s*(?:oeste|este|[OEW])\b)?)(?=\s*(?:latitud|,|;|\.\s|con\b|$))/i);if(lo)o.longitud=lo[1].trim().replace(/[.,]$/,"");
+  const N="(\\d{1,3}(?:[ .,]\\d{3})+(?![\\d])|\\d+(?:[.,]\\d+)?)";
+  const al=t.match(new RegExp("altitud(?:\\s+de)?\\s*:?\\s*(?:aprox\\.?\\s*)?"+N+"\\s*(?:m\\.?\\s*s\\.?\\s*n\\.?\\s*m\\.?|msnm|metros)","i"))||t.match(new RegExp(N+"\\s*m\\.?\\s*s\\.?\\s*n\\.?\\s*m","i"));
+  if(al){const v=al[1];o.altitud=/^\d{1,3}([ .,]\d{3})+$/.test(v)?v.replace(/[ .,]/g,""):v.replace(",",".")}
+  return o}
 
 /* ---------- CHARLA ---------- */
 const C=(()=>{const f=$("#fC"),guests=$("#guests"),live=$("#liveC"),ubi=wireUbi(f);
@@ -794,7 +815,7 @@ function ficha(o,im){const sec=(n,t,inner)=>`<div class="blk"><h4>${n}. ${t}</h4
   ${(o.temas||[]).length?`<div class="tags">${o.temas.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
   ${txt(1,"Introducción",o.introduccion)}
   ${o.antecedentes?txt(2,"Antecedentes y manejo agronómico",o.antecedentes):""}
-  ${sec(3,"Materiales y métodos",`<dl class="kv"><dt>Localidad</dt><dd>${val(o.localidad)}</dd>${o.distrito||o.provincia||o.departamento?`<dt>Ubicación</dt><dd>${esc([o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "))}</dd>`:""}<dt>Cultivo</dt><dd>${val(o.cultivo)}</dd>${o.suelo?`<dt>Suelo</dt><dd>${esc(o.suelo)}</dd>`:""}<dt>Diseño experimental</dt><dd style="white-space:pre-line">${val(o.diseno)}</dd></dl>${im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:""}`)}
+  ${sec(3,"Materiales y métodos",`<dl class="kv"><dt>Localidad</dt><dd>${val(o.localidad)}</dd>${o.distrito||o.provincia||o.departamento?`<dt>Ubicación</dt><dd>${esc([o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "))}</dd>`:""}${o.latitud||o.longitud?`<dt>Coordenadas</dt><dd>${esc([o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "))}${mapUrl(o.latitud,o.longitud)?` · <a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver en mapa</a>`:""}</dd>`:""}${o.altitud?`<dt>Altitud</dt><dd>${esc(o.altitud)} msnm</dd>`:""}<dt>Cultivo</dt><dd>${val(o.cultivo)}</dd>${o.suelo?`<dt>Suelo</dt><dd>${esc(o.suelo)}</dd>`:""}<dt>Diseño experimental</dt><dd style="white-space:pre-line">${val(o.diseno)}</dd></dl>${im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:""}`)}
   ${sec(4,"Tratamientos",o.trat?.rows?.length?htmlT(o.trat):'<p class="empty">Por completar</p>')}
   ${sec(5,"Metodología",`<p>${val(o.metodologia)}</p>${pics(im.met,"wide")}`)}
   ${o.parametros?txt(6,"Factores en estudio",o.parametros):""}
@@ -803,13 +824,13 @@ function ficha(o,im){const sec=(n,t,inner)=>`<div class="blk"><h4>${n}. ${t}</h4
   ${(o.anexos?.length||im.anx?.length)?sec(9,"Anexos",(o.anexos||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("")+pics(im.anx,"wide")):""}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
-function render(){const o=data();live.innerHTML=ficha(o,curImgs());const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){const o=data();live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
 /* ---- autocompletar estudio desde Word ---- */
 const wsI=(t,err)=>{const el=$("#wStatusI");el.textContent=t;el.classList.toggle("err",!!err)};
 const ESTI=["Planificado","Instalado / en curso","Concluido","Suspendido"],OFI=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TEI=TEMAS.map(t=>t[0]);
-const IF={departamento:"departamento (región) del Perú donde está el ensayo",provincia:"provincia",distrito:"distrito",organizador:"organizador(es) o responsable del ensayo",sucursal:"sucursal u oficina, una de: "+OFI.join(", "),estado:"una de: "+ESTI.join(", "),cliente:"cliente o tercero donde se hizo el ensayo (fundo, cooperativa, empresa)",fechaInstalacion:"fecha de instalación AAAA-MM-DD",fechaConclusion:"fecha de conclusión AAAA-MM-DD",parametros:"factores en estudio o parámetros evaluados",temas:"lista con cero o más de: "+TEI.join(" | "),titulo:"título de la investigación",autores:"autor(es), separados por comas",introduccion:"introducción (punto 1)",antecedentes:"antecedentes y manejo agronómico (punto 2)",suelo:"tipo o textura de suelo (ej.: franco arenoso)",localidad:"localidad o lugar del ensayo",cultivo:"cultivo (y variedad si se indica)",diseno:"diseño experimental",metodologia:"metodología",resultados:"descripción de resultados en texto",discusion:"discusión",conclusiones:"conclusiones y recomendaciones",varNombre:"nombre de la variable principal evaluada para el gráfico (ej.: Rendimiento)",varUnidad:"unidad de esa variable (ej.: t/ha)",grafico:'lista de pares ["tratamiento", número] con el valor de esa variable por tratamiento, si el documento lo da',tablaTratamientos:"índice (desde 0) de la tabla del documento que describe los tratamientos, o -1"};
+const IF={latitud:"latitud tal como aparece (ej.: 9°28'33'' Sur)",longitud:"longitud tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en metros sobre el nivel del mar, solo el número",departamento:"departamento (región) del Perú donde está el ensayo",provincia:"provincia",distrito:"distrito",organizador:"organizador(es) o responsable del ensayo",sucursal:"sucursal u oficina, una de: "+OFI.join(", "),estado:"una de: "+ESTI.join(", "),cliente:"cliente o tercero donde se hizo el ensayo (fundo, cooperativa, empresa)",fechaInstalacion:"fecha de instalación AAAA-MM-DD",fechaConclusion:"fecha de conclusión AAAA-MM-DD",parametros:"factores en estudio o parámetros evaluados",temas:"lista con cero o más de: "+TEI.join(" | "),titulo:"título de la investigación",autores:"autor(es), separados por comas",introduccion:"introducción (punto 1)",antecedentes:"antecedentes y manejo agronómico (punto 2)",suelo:"tipo o textura de suelo (ej.: franco arenoso)",localidad:"localidad o lugar del ensayo",cultivo:"cultivo (y variedad si se indica)",diseno:"diseño experimental",metodologia:"metodología",resultados:"descripción de resultados en texto",discusion:"discusión",conclusiones:"conclusiones y recomendaciones",varNombre:"nombre de la variable principal evaluada para el gráfico (ej.: Rendimiento)",varUnidad:"unidad de esa variable (ej.: t/ha)",grafico:'lista de pares ["tratamiento", número] con el valor de esa variable por tratamiento, si el documento lo da',tablaTratamientos:"índice (desde 0) de la tabla del documento que describe los tratamientos, o -1"};
 const SEC={organizador:["organizador","organizadores","responsable"],cliente:["cliente / tercero","cliente","tercero"],fechaInstalacion:["fecha de instalacion","instalacion"],fechaConclusion:["fecha de conclusion","fecha de cosecha"],parametros:["factores en estudio","parametros evaluados","parametros","variables evaluadas"],sucursal:["sucursal","oficina"],estado:["estado"],titulo:["titulo","titulo de la investigacion"],autores:["autores","autor(es)","autor","elaborado por"],introduccion:["introduccion"],antecedentes:["antecedentes y manejo agronomico","antecedentes"],suelo:["suelo","tipo de suelo"],localidad:["localidad","ubicacion","lugar"],cultivo:["cultivo"],diseno:["diseno experimental","diseno"],metodologia:["metodologia","procedimiento"],resultados:["resultados"],discusion:["discusion"],conclusiones:["conclusiones y recomendaciones","conclusiones","recomendaciones"],_stop:["materiales y metodos","tratamientos","analisis de suelo","anexos","anexo","referencias","bibliografia","resumen"]};
 const nrm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*|^\d+(\.\d+)*\s*/,"").replace(/\s+/g," ").trim();
 function bySections(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(l=>l&&!/^(figura|fig\.|cuadro|tabla|foto)\s*\d+[.:]/i.test(l)),o={},all=[];
@@ -845,6 +866,7 @@ async function fromWordI(file){if(busyI)return;busyI=true;$("#wordBtnI").disable
         const ti=parseInt(o?.tablaTratamientos);if(!isNaN(ti)&&ti>=0&&ti<tables.length)tIdx=ti}
       catch(e){o=null}}
     if(!o)o=bySections(text);
+    {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
     let n=applyI(o,tables,tIdx);
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.localidad.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
     if(blobs.length){const by=k=>blobs.filter(b=>b.sec===k);iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
@@ -867,7 +889,7 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
   finally{btn.disabled=false}}
 $("#draftI").onclick=()=>toast("#toastI",save(KDI,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
 function edit(r){editId=r.id;fill(r.data);iS.setIds(r.imgs?.suelo);iM.setIds(r.imgs?.met);iR.setIds(r.imgs?.res);iA.setIds(r.imgs?.anx);render()}
-$("#ejI").onclick=()=>fill({organizador:"Área técnica Chiclayo",sucursal:"Chiclayo",estado:"Concluido",cliente:"Fundo San José",fechaInstalacion:"2026-03-10",fechaConclusion:"2026-08-05",parametros:"Rendimiento (t/ha), altura de planta (cm), n.º de macollos por m²",temas:["Nutrición y plan de fertilización","Estudio / análisis de suelo y agua"],titulo:"Respuesta del arroz a tres niveles de fertilización NPK en Mórrope",autores:"Ana Torres, Luis Paredes",
+$("#ejI").onclick=()=>fill({latitud:"6°46'12'' S",longitud:"79°58'30'' O",altitud:"18",organizador:"Área técnica Chiclayo",sucursal:"Chiclayo",estado:"Concluido",cliente:"Fundo San José",fechaInstalacion:"2026-03-10",fechaConclusion:"2026-08-05",parametros:"Rendimiento (t/ha), altura de planta (cm), n.º de macollos por m²",temas:["Nutrición y plan de fertilización","Estudio / análisis de suelo y agua"],titulo:"Respuesta del arroz a tres niveles de fertilización NPK en Mórrope",autores:"Ana Torres, Luis Paredes",
   introduccion:"Los productores de la zona aplican fertilizante sin análisis previo de suelo. Este ensayo evalúa el efecto de tres niveles de NPK sobre el rendimiento.",
   localidad:"Mórrope, Lambayeque",cultivo:"Arroz (var. IR-43)",diseno:"Bloques completos al azar, 4 tratamientos × 4 repeticiones. Parcelas de 20 m².",
   trat:{cols:TCOLS,rows:[["T0","Testigo","Sin fertilización",""],["T1","Dosis baja","120-60-60 kg/ha N-P-K",""],["T2","Dosis media","180-80-80 kg/ha N-P-K","Dosis del agricultor"],["T3","Dosis alta","240-100-100 kg/ha N-P-K",""]]},
@@ -882,16 +904,16 @@ fill(load(KDI));return{ficha,edit}})();
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n]+|\s+y\s+/).map(x=>x.replace(/^(ing|dr|dra|lic|mg|ms)\.?\s+/i,"").trim()).filter(Boolean);
 const dd=d=>d?d.split("-").reverse().join("/"):"";
-const COLS=[["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["asistentes","Asistentes"]];
+const COLS=[["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["asistentes","Asistentes"]];
 let sortK="fecha",sortD=-1;
 function rows(){const out=[];
   for(const r of compC){const o=r.data||{},ex=[...split(o.expMolinos),...split(o.expOtros),...(o.invitados||[]).map(g=>g.n)];
     const tm=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     out.push({k:"c",id:r.id,rec:r,tipo:"Charla",fecha:o.fecha||"",fechaFin:"",titulo:o.titulo||"",organizador:o.organizadores||"",expList:ex,temaList:tm,
-      lugar:[o.local,o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),lugarKey:o.departamento||o.provincia||o.local||"",suc:o.oficina||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:"",asistentes:o.asistentes||""})}
+      lugar:[o.local,o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),lugarKey:o.departamento||o.provincia||o.local||"",suc:o.oficina||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:"",coords:"",altitud:"",asistentes:o.asistentes||""})}
   for(const r of compI){const o=r.data||{};
     out.push({k:"i",id:r.id,rec:r,tipo:"Investigación",fecha:o.fechaInstalacion||"",fechaFin:o.fechaConclusion||"",titulo:o.titulo||"",organizador:o.organizador||"",expList:split(o.autores),temaList:o.temas||[],
-      lugar:[o.localidad,[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ")].filter(Boolean).join(" — "),lugarKey:o.departamento||(String(o.localidad||"").split(",").map(x=>x.trim()).filter(Boolean).pop())||"",suc:o.sucursal||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:o.parametros||"",asistentes:""})}
+      lugar:[o.localidad,[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ")].filter(Boolean).join(" — "),lugarKey:o.departamento||(String(o.localidad||"").split(",").map(x=>x.trim()).filter(Boolean).pop())||"",suc:o.sucursal||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:o.parametros||"",coords:[o.latitud,o.longitud].filter(Boolean).join(", "),altitud:o.altitud||"",asistentes:""})}
   for(const x of out){x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");
     x.hay=[x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha)].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
@@ -912,7 +934,7 @@ function groups(list,g){if(!g)return[["",list]];const m=new Map();
   const ent=[...m.entries()];ent.sort((a,b)=>!a[0]?1:!b[0]?-1:["anio","mes","fecha"].includes(g)?b[0].localeCompare(a[0]):a[0].localeCompare(b[0],"es"));return ent}
 const cell=(x,k)=>{const v=x[k];if(k==="tipo")return`<span class="badge ${x.k}">${esc(v)}</span>`;if(k==="fecha"||k==="fechaFin")return esc(dd(v));return esc(v)};
 function table(list){return`<div class="tscroll"><table class="rt"><thead><tr><th scope="col"><span style="display:block;padding:10px">Descargar</span></th>${COLS.map(([k,t])=>`<th scope="col" aria-sort="${sortK===k?(sortD>0?"ascending":"descending"):"none"}"><button type="button" data-s="${k}">${esc(t)}${sortK===k?(sortD>0?" ▲":" ▼"):""}</button></th>`).join("")}</tr></thead>
-  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="orig" title="${esc(x.rec.original.name||"Documento original")}">Original</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="orig" title="${esc(x.rec.original.name||"Documento original")}">Original</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 let cur=[];
 function render(){const all=rows();options(all);const list=filtered(all);cur=list;const g=$("#rGroup").value;
   const nc=list.filter(x=>x.k==="c").length,asis=list.reduce((a,x)=>a+(+x.asistentes||0),0);
@@ -926,7 +948,7 @@ $("#rOut").addEventListener("click",e=>{const d=e.target.closest("[data-dl]");if
   const b=e.target.closest("[data-s]");if(b){const k=b.dataset.s;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k.startsWith("fecha")||k==="anio"?-1:1}render();return}
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
-const aoa=list=>[COLS.map(c=>c[1]),...list.map(x=>COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"?(x[k]?+x[k]:""):x[k]))];
+const aoa=list=>[COLS.map(c=>c[1]),...list.map(x=>COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"||k==="altitud"?(x[k]&&!isNaN(+x[k])?+x[k]:x[k]||""):x[k]))];
 $("#rCopy").onclick=()=>{const t=aoa(cur).map(r=>r.map(v=>String(v).replace(/[\t\n\r]+/g," ")).join("\t")).join("\n");
   navigator.clipboard?.writeText(t).then(()=>toast("#toastR","Tabla copiada. Pégala en Excel con Ctrl + V."),()=>toast("#toastR","No se pudo copiar."))};
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
