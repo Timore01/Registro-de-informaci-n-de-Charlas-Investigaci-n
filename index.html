@@ -174,31 +174,14 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Distribuidor</span><input name="distribuidor" placeholder="Distribuidor que participó o auspició"></label>
       <label><span>N.º de liquidación / referencia</span><input name="liquidacion"><span class="help">En la integración, se vincularía automáticamente.</span></label>
       <label><span>Cultivo(s)</span><input name="cultivo" placeholder="Ej.: palto, arroz"></label>
-      <div class="lbl full" data-group="temas"><span class="req">Tema(s)</span>
-        <p class="help">Para clasificar la charla en el listado. Puedes marcar varios; para un tema transversal, «General / no aplica».</p>
-        <div class="checks" id="temasBox"></div></div>
-      <label class="full"><span>Otros temas</span><input name="otrosTemas"></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>1</i><h2>Objetivo</h2></div></legend>
-      <label class="full"><span class="req">Objetivo</span><textarea name="objetivo" placeholder="Ej.: fortalecer capacidades de los productores y promocionar la línea de fertilizantes…"></textarea></label>
+    <fieldset><legend><div class="sec"><i>1</i><h2>Título del evento</h2></div></legend>
+      <label class="full"><span class="req">Título de la charla / evento</span><input name="titulo" placeholder="Ej.: Manejo nutricional en palto y fertilización para el llenado de fruto"></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>2</i><h2>Organizador</h2></div></legend>
       <label class="full"><span class="req">Organizador(es)</span><input name="organizadores" placeholder="Ej.: Dirección Regional de Agricultura – Agencia Agraria"></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>3</i><h2>Evento</h2></div></legend>
-      <label class="full"><span class="req">Evento</span><input name="evento" placeholder="Ej.: escuela de campo dirigida a productores de palto"></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>4</i><h2>Local</h2></div></legend>
-      <label class="full"><span class="req">Local o plataforma</span><input name="local" placeholder="Ej.: Fundo Colón, Sector Naranjal"></label>
-      <label class="full"><span>Buscar distrito</span><input class="ubiq" list="ubiList" autocomplete="off" placeholder="Ej.: San Ramón, Casma, Mórrope"><span class="help">Escribe el distrito y elígelo de la lista: la provincia y el departamento se completan solos.</span></label>
-      <label><span class="req">Departamento</span><select name="departamento" class="dep"><option value="">Seleccionar</option></select></label>
-      <label><span class="req">Provincia</span><select name="provincia"><option value="">Elige el departamento</option></select></label>
-      <label><span class="req">Distrito</span><select name="distrito"><option value="">Elige la provincia</option></select></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>5</i><h2>Título del evento</h2></div></legend>
-      <label class="full"><span class="req">Título de la charla / evento</span><input name="titulo" placeholder="Ej.: Manejo nutricional en palto y fertilización para el llenado de fruto"></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>6</i><h2>Expositores</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>3</i><h2>Expositores</h2></div></legend>
       <label><span>Expositores de Molinos</span><input name="expMolinos" placeholder="Separar con comas"></label>
       <label><span>Otros expositores de Molinos</span><input name="expOtros" placeholder="Separar con comas"></label>
       <div class="lbl full" data-group="expositores"><span>Expositores invitados</span>
@@ -206,12 +189,29 @@ dialog::backdrop{background:#0f2b19aa}
         <button class="add" type="button" id="addGuest">+ Añadir otro invitado</button>
         <p class="help">Indica al menos un expositor de Molinos o invitado.</p></div>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>7</i><h2>Número de asistentes</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>4</i><h2>Temas</h2></div></legend>
+      <div class="lbl full" data-group="temas"><span class="req">Tema(s)</span>
+        <p class="help">Para clasificar la charla en el listado. Puedes marcar varios; para un tema transversal, «General / no aplica».</p>
+        <div class="checks" id="temasBox"></div></div>
+      <label class="full"><span>Otros temas</span><input name="otrosTemas"></label>
+      <label class="full"><span class="req">Temas expuestos</span><textarea name="temasExpuestos" rows="4"></textarea></label>
+    </fieldset>
+    <fieldset><legend><div class="sec"><i>5</i><h2>Sitio</h2></div></legend>
+      <label class="full"><span class="req">Sitio / local o plataforma</span><input name="local" placeholder="Ej.: Fundo Colón, Sector Naranjal"></label>
+      <label class="full"><span>Buscar distrito</span><input class="ubiq" list="ubiList" autocomplete="off" placeholder="Ej.: San Ramón, Casma, Mórrope"><span class="help">Escribe el distrito y elígelo de la lista: la provincia y el departamento se completan solos.</span></label>
+      <label><span class="req">Departamento</span><select name="departamento" class="dep"><option value="">Seleccionar</option></select></label>
+      <label><span class="req">Provincia</span><select name="provincia"><option value="">Elige el departamento</option></select></label>
+      <label><span class="req">Distrito</span><select name="distrito"><option value="">Elige la provincia</option></select></label>
+    </fieldset>
+    <fieldset><legend><div class="sec"><i>6</i><h2>Evento</h2></div></legend>
+      <label class="full"><span class="req">Evento</span><input name="evento" placeholder="Ej.: escuela de campo dirigida a productores de palto"></label>
+    </fieldset>
+    <fieldset><legend><div class="sec"><i>7</i><h2>Objetivo</h2></div></legend>
+      <label class="full"><span class="req">Objetivo</span><textarea name="objetivo" placeholder="Ej.: fortalecer capacidades de los productores y promocionar la línea de fertilizantes…"></textarea></label>
+    </fieldset>
+    <fieldset><legend><div class="sec"><i>8</i><h2>Número de asistentes</h2></div></legend>
       <label><span class="req">Número de asistentes</span><input type="number" min="1" inputmode="numeric" name="asistentes"></label>
       <label><span>Perfil de asistentes</span><input name="perfil" placeholder="Ej.: agricultores de la zona y autoridades locales"></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>8</i><h2>Temas expuestos</h2></div></legend>
-      <label class="full"><span class="req">Temas expuestos</span><textarea name="temasExpuestos" rows="4"></textarea></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>9</i><h2>Productos promocionados</h2></div></legend>
       <label class="full"><span class="req">Productos promocionados</span><textarea name="productos"></textarea></label>
@@ -557,12 +557,15 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
   if(kind==="c"){const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:(o.titulo||o.evento||"Charla técnica")+(o.fecha?` (${dd(o.fecha)})`:""),heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}));
     ch.push(para(["Charla técnica",o.tipo,o.oficina?"Oficina "+o.oficina:"",o.estado,o.cliente?"Cliente: "+o.cliente:"",o.distribuidor?"Distribuidor: "+o.distribuidor:""].filter(Boolean).join(" · "),{run:{italics:true,size:20}}));
-    lab("1. Objetivo",o.objetivo);lab("2. Organizador",o.organizadores);lab("3. Evento",o.evento);lab("4. Local",[o.local,ub].filter(Boolean).join(" — "));lab("5. Título del evento",o.titulo);
-    lab("6. Expositores",[[o.expMolinos,o.expOtros].filter(Boolean).join(", "),(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ")].filter(Boolean).join(" — Invitados: "));
-    lab("7. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
-    lab("8. Temas expuestos",o.temasExpuestos);lab("9. Productos promocionados",o.productos);lab("10. Preguntas de los asistentes",o.preguntas);lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
+    const tmw=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
+    lab("1. Título del evento",o.titulo);lab("2. Organizador",o.organizadores);
+    lab("3. Expositores",[[o.expMolinos,o.expOtros].filter(Boolean).join(", "),(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ")].filter(Boolean).join(" — Invitados: "));
+    lab("4. Temas",[tmw.length?"Clasificación: "+tmw.join(", ")+".":"",o.temasExpuestos||""].filter(Boolean).join("\n"));
+    lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
+    lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
+    lab("9. Productos promocionados",o.productos);lab("10. Preguntas de los asistentes",o.preguntas);lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
     lab("13. Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join(" "));
-    const tm=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];if(tm.length||o.cultivo)ch.push(para([tm.length?"Temas: "+tm.join(", "):"",o.cultivo?"Cultivo(s): "+o.cultivo:""].filter(Boolean).join(" · "),{run:{size:18,color:"555555"}}));
+    if(o.cultivo)ch.push(para("Cultivo(s): "+o.cultivo,{run:{size:18,color:"555555"}}));
     const ph=blobUrls(r.fotos);if(ph.length){h("Fotografías");await figs(ph,"Imagen")}}
   else{const im=k=>blobUrls(r.imgs?.[k]),ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:o.titulo||"Informe de investigación",heading:D.HeadingLevel.HEADING_1,spacing:{after:160}}));
@@ -732,13 +735,12 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
   const n=(i,t,v,ph)=>blk(`${i}. ${t}`,v,ph);
   return `<article class="ficha"><div class="fh"><small>Charla técnica · ${val(o.oficina,"Oficina")} · ${val(o.tipo,"Tipo")} · ${val(fmt(o.fecha),"Fecha")}</small><h3>${val(o.titulo,"Título del evento")}</h3></div>
   <div class="fb"><dl class="kv"><dt>Estado</dt><dd>${val(o.estado,"—")}</dd><dt>Cliente / tercero</dt><dd>${val(o.cliente,"—")}</dd><dt>Distribuidor</dt><dd>${val(o.distribuidor,"—")}</dd><dt>Cultivo(s)</dt><dd>${val(o.cultivo,"—")}</dd><dt>Liquidación</dt><dd>${val(o.liquidacion,"—")}</dd></dl>
-  <div class="tags">${temas.length?temas.map(t=>`<span>${esc(t)}</span>`).join(""):'<span class="empty" style="background:none">Sin temas</span>'}</div>
-  ${n(1,"Objetivo",o.objetivo)}${n(2,"Organizador",o.organizadores)}${n(3,"Evento",o.evento)}
-  ${n(4,"Local",[o.local,ub].filter(Boolean).join(" — "))}${n(5,"Título del evento",o.titulo)}
-  ${n(6,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))}
-  ${n(7,"Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" — "+o.perfil:""):"")}
-  ${n(8,"Temas expuestos",o.temasExpuestos)}${n(9,"Productos promocionados",o.productos)}
-  ${n(10,"Preguntas de los asistentes",o.preguntas,"—")}${n(11,"Impacto",o.impacto)}${n(12,"Comentarios",o.comentarios,"—")}
+  ${n(1,"Título del evento",o.titulo)}${n(2,"Organizador",o.organizadores)}
+  ${n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))}
+  ${n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.temasExpuestos||""].filter(Boolean).join("\n"))}
+  ${n(5,"Sitio",[o.local,ub].filter(Boolean).join(" — "))}${n(6,"Evento",o.evento)}${n(7,"Objetivo",o.objetivo)}
+  ${n(8,"Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" — "+o.perfil:""):"")}
+  ${n(9,"Productos promocionados",o.productos)}${n(10,"Preguntas de los asistentes",o.preguntas,"—")}${n(11,"Impacto",o.impacto)}${n(12,"Comentarios",o.comentarios,"—")}
   ${n(13,"Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))}
   ${pics(ph)}${o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:""}</div></article>`}
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
