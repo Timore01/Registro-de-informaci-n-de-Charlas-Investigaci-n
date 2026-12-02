@@ -52,7 +52,7 @@ legend{display:contents}
 .sec i{font-style:normal;font:700 14px Archivo;background:var(--green);color:#fff;border-radius:8px;width:34px;height:34px;display:grid;place-items:center;flex:none}
 .sec h2{font-size:21px}
 .sub{grid-column:1/-1;font:700 15px Archivo;color:var(--green);border-top:1px solid var(--line);padding-top:12px;margin:4px 0 -4px}
-label,.lbl{display:grid;gap:6px;font-weight:600;font-size:14px}
+label,.lbl{display:grid;gap:6px;font-weight:600;font-size:14px;align-content:start}
 .full{grid-column:1/-1}
 .req::after{content:" *";color:var(--err)}
 input,select,textarea{font:16px Inter;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-height:44px;width:100%}
@@ -396,7 +396,10 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const fmt=d=>d?new Date(d+"T12:00").toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"}):"";
 const val=(v,ph="Por completar")=>v?esc(v):`<span class="empty">${ph}</span>`;
-const blk=(t,v,ph)=>`<div class="blk"><h4>${t}</h4><p>${val(v,ph)}</p></div>`;
+const blk=(t,v)=>v&&String(v).trim()?`<div class="blk"><h4>${t}</h4><p>${esc(v)}</p></div>`:"";
+/* filas «etiqueta: valor» que solo se muestran si tienen dato; el valor ya viene escapado */
+const kvRows=rows=>{const r=rows.filter(x=>x[1]);return r.length?`<dl class="kv">${r.map(([k,v])=>`<dt>${k}</dt><dd style="white-space:pre-line">${v}</dd>`).join("")}</dl>`:""};
+const emptyFicha='<p class="empty" style="margin:0">La ficha se irá armando a medida que completes el formulario o subas el documento.</p>';
 const reduce=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 $("#temasBox").innerHTML=TEMAS.map(([t])=>`<label class="chk"><input type="checkbox" name="temas" value="${esc(t)}">${esc(t)}</label>`).join("");
 /* ---------- ubigeo: departamento → provincia → distrito ---------- */
@@ -770,17 +773,19 @@ function fill(o){f.reset();fotos.clear();guests.innerHTML="";f.elements.oficina.
   (o?.invitados||[]).forEach(g=>addGuest(g.n,g.i));if(!guests.children.length)addGuest();render()}
 function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join(", "),inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
   const temas=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])],ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
-  const n=(i,t,v,ph)=>blk(`${i}. ${t}`,v,ph);
-  return `<article class="ficha"><div class="fh"><small>Charla técnica · ${val(o.oficina,"Oficina")} · ${val(o.tipo,"Tipo")} · ${val(fmt(o.fecha),"Fecha")}</small><h3>${val(o.titulo,"Título del evento")}</h3></div>
-  <div class="fb"><dl class="kv"><dt>Estado</dt><dd>${val(o.estado,"—")}</dd><dt>Cliente / tercero</dt><dd>${val(o.cliente,"—")}</dd><dt>Distribuidor</dt><dd>${val(o.distribuidor,"—")}</dd><dt>Cultivo(s)</dt><dd>${val(o.cultivo,"—")}</dd><dt>Liquidación</dt><dd>${val(o.liquidacion,"—")}</dd></dl>
-  ${n(1,"Título del evento",o.titulo)}${n(2,"Organizador",o.organizadores)}
-  ${n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))}
-  ${n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.temasExpuestos||""].filter(Boolean).join("\n"))}
-  ${n(5,"Sitio",[o.local,ub].filter(Boolean).join(" — "))}${n(6,"Evento",o.evento)}${n(7,"Objetivo",o.objetivo)}
-  ${n(8,"Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" — "+o.perfil:""):"")}
-  ${n(9,"Productos promocionados",o.productos)}${n(10,"Preguntas de los asistentes",o.preguntas,"—")}${n(11,"Impacto",o.impacto)}${n(12,"Comentarios",o.comentarios,"—")}
-  ${n(13,"Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))}
-  ${pics(ph)}${o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:""}</div></article>`}
+  const n=(i,t,v)=>blk(`${i}. ${t}`,v),TL={Presencial:"Presencial","En campo":"En campo",Virtual:"Virtual",Magistral:"Magistral"};
+  const meta=["Charla técnica",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
+  const body=kvRows([["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Cultivo(s)",esc(o.cultivo||"")],["Liquidación",esc(o.liquidacion||"")]])
+   +n(1,"Título del evento",o.titulo)+n(2,"Organizador",o.organizadores)
+   +n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))
+   +n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.temasExpuestos||""].filter(Boolean).join("\n"))
+   +n(5,"Sitio",[o.local,ub].filter(Boolean).join("\n"))+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
+   +n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
+   +n(9,"Productos promocionados",o.productos)+n(10,"Preguntas de los asistentes",o.preguntas)+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
+   +n(13,"Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
+   +pics(ph)+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
+  return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||o.evento||"Nueva charla")}</h3></div>
+  <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
 function render(){const o=data();live.innerHTML=ficha(o,fotos.get().map(x=>x.url));const tot=REQ.length+3;$("#progC").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
@@ -904,19 +909,23 @@ function fill(o){o=o||{};f.reset();origI=null;iS.clear();iM.clear();iR.clear();i
 function chart(o){const rows=(o.chart?.rows||[]).map(r=>[r[0],parseFloat(String(r[1]||"").replace(",","."))]).filter(r=>r[0]&&!isNaN(r[1]));
   if(!rows.length)return"";const max=Math.max(...rows.map(r=>r[1]),0)||1,u=o.varUnidad?" "+o.varUnidad:"";
   return `<p class="cap">${esc(o.varNombre||"Variable evaluada")}${u?` (${esc(o.varUnidad)})`:""} por tratamiento</p><div class="bars" role="img" aria-label="${esc((o.varNombre||"Valores")+" por tratamiento")}">${rows.map(r=>`<div class="b"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="t"><i style="width:${Math.max(0,r[1]/max*100).toFixed(1)}%"></i></span><span class="v">${esc(r[1].toLocaleString("es-PE"))}${esc(u)}</span></div>`).join("")}</div>`}
-function ficha(o,im){const sec=(n,t,inner)=>`<div class="blk"><h4>${n}. ${t}</h4>${inner}</div>`,txt=(n,t,v,ph)=>blk(`${n}. ${t}`,v,ph);
-  return `<article class="ficha"><div class="fh"><small>Investigación / estudio${o.sucursal?" · "+esc(o.sucursal):""}${o.estado?" · "+esc(o.estado):""}${o.fechaInstalacion?" · "+esc(fmt(o.fechaInstalacion)):""}</small><h3>${val(o.titulo,"Título de la investigación")}</h3><span class="au">${val(o.autores,"Autor(es)")}</span></div>
-  <div class="fb"><dl class="kv"><dt>Organizador</dt><dd>${val(o.organizador,"—")}</dd><dt>Sucursal</dt><dd>${val(o.sucursal,"—")}</dd><dt>Estado</dt><dd>${val(o.estado,"—")}</dd><dt>Cliente / tercero</dt><dd>${val(o.cliente,"—")}</dd><dt>Instalación</dt><dd>${val(fmt(o.fechaInstalacion),"—")}</dd><dt>Conclusión</dt><dd>${val(fmt(o.fechaConclusion),"—")}</dd></dl>
-  ${o.tema||(o.temas||[]).length?`<div class="tags">${(o.tema?[o.tema]:o.temas).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
-  ${txt(1,"Introducción",o.introduccion)}
-  ${o.antecedentes?txt(2,"Antecedentes y manejo agronómico",o.antecedentes):""}
-  ${sec(3,"Materiales y métodos",`<dl class="kv"><dt>Localidad</dt><dd>${val(o.localidad)}</dd>${o.distrito||o.provincia||o.departamento?`<dt>Ubicación</dt><dd>${esc([o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "))}</dd>`:""}${o.latitud||o.longitud?`<dt>Coordenadas</dt><dd>${esc([o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "))}${mapUrl(o.latitud,o.longitud)?` · <a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver en mapa</a>`:""}</dd>`:""}${o.altitud?`<dt>Altitud</dt><dd>${esc(o.altitud)} msnm</dd>`:""}${tempTxt(o)?`<dt>Temperatura</dt><dd>${esc(tempTxt(o))}</dd>`:""}<dt>Cultivo</dt><dd>${val(o.cultivo)}</dd>${o.suelo?`<dt>Suelo</dt><dd>${esc(o.suelo)}</dd>`:""}<dt>Diseño experimental</dt><dd style="white-space:pre-line">${val(o.diseno)}</dd></dl>${im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:""}`)}
-  ${sec(4,"Tratamientos",o.trat?.rows?.length?htmlT(o.trat):'<p class="empty">Por completar</p>')}
-  ${sec(5,"Metodología",`<p>${val(o.metodologia)}</p>${pics(im.met,"wide")}`)}
-  ${o.parametros?txt(6,"Factores en estudio",o.parametros):""}
-  ${sec(7,"Resultados",`${o.resultados?`<p>${esc(o.resultados)}</p>`:(o.chart?.rows?.length||im.res?.length||o.resTablas?.length)?"":'<p class="empty">Por completar</p>'}${chart(o)}${(o.resTablas||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("")}${pics(im.res,"wide")}${o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""}`)}
-  ${txt(8,"Conclusiones y recomendaciones",o.conclusiones)}
-  ${(o.anexos?.length||im.anx?.length)?sec(9,"Anexos",(o.anexos||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("")+pics(im.anx,"wide")):""}</div></article>`}
+function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk"><h4>${n}. ${t}</h4>${inner}</div>`:"",txt=(n,t,v)=>blk(`${n}. ${t}`,v);
+  const meta=["Investigación / estudio",o.sucursal,o.estado,fmt(o.fechaInstalacion)].filter(Boolean).map(esc).join(" · ");
+  const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),mu=mapUrl(o.latitud,o.longitud);
+  const coords=o.latitud||o.longitud?esc([o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "))+(mu?` · <a href="${mu}" target="_blank" rel="noopener">Ver en mapa</a>`:""):"";
+  const tbls=ts=>(ts||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("");
+  const body=kvRows([["Organizador",esc(o.organizador||"")],["Cliente / tercero",esc(o.cliente||"")],["Instalación",esc(fmt(o.fechaInstalacion))],["Conclusión",esc(fmt(o.fechaConclusion))]])
+   +(o.tema||(o.temas||[]).length?`<div class="tags">${(o.tema?[o.tema]:o.temas).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:"")
+   +txt(1,"Introducción",o.introduccion)+txt(2,"Antecedentes y manejo agronómico",o.antecedentes)
+   +sec(3,"Materiales y métodos",kvRows([["Localidad",esc(o.localidad||"")],["Ubicación",esc(ub)],["Coordenadas",coords],["Altitud",o.altitud?esc(o.altitud)+" msnm":""],["Temperatura",esc(tempTxt(o))],["Cultivo",esc(o.cultivo||"")],["Suelo",esc(o.suelo||"")],["Diseño experimental",esc(o.diseno||"")]])+(im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:""))
+   +sec(4,"Tratamientos",o.trat?.rows?.length?htmlT(o.trat):"")
+   +sec(5,"Metodología",(o.metodologia?`<p>${esc(o.metodologia)}</p>`:"")+pics(im.met,"wide"))
+   +txt(6,"Factores en estudio",o.parametros)
+   +sec(7,"Resultados",(o.resultados?`<p>${esc(o.resultados)}</p>`:"")+chart(o)+tbls(o.resTablas)+pics(im.res,"wide")+(o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""))
+   +txt(8,"Conclusiones y recomendaciones",o.conclusiones)
+   +sec(9,"Anexos",tbls(o.anexos)+pics(im.anx,"wide"));
+  return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||"Nuevo ensayo")}</h3>${o.autores?`<span class="au">${esc(o.autores)}</span>`:""}</div>
+  <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
 function render(){const o=data();live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
