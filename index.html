@@ -327,6 +327,10 @@ dialog::backdrop{background:#0f2b19aa}
         <p class="help">Sube gráficos ya hechos (Excel, estadística) o fotos de campo.</p>
         <input type="file" id="imgRes" accept=".jpg,.jpeg,.png,.webp" multiple>
         <div class="thumbs" id="thRes"></div></div>
+      <div class="lbl full"><span>Tablas de resultados</span>
+        <p class="help">Ej.: «Cuadro 2. Resultados de las evaluaciones». Puedes renombrar columnas y agregar filas.</p>
+        <div id="resTablas" style="display:grid;gap:10px"></div>
+        <button class="add" type="button" id="addResT">+ Añadir tabla de resultados</button></div>
       <label class="full"><span>Discusión</span><textarea name="discusion" rows="4" placeholder="Opcional: interpretación de los resultados"></textarea></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>8</i><h2>Conclusiones y recomendaciones</h2></div></legend>
@@ -574,6 +578,7 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
     if(o.parametros){h("6. Factores en estudio");txt(o.parametros)}
     h("7. Resultados");txt(o.resultados);
     const cr=(o.chart?.rows||[]).filter(x=>x[0]);if(cr.length){ch.push(para(`${o.varNombre||"Valor"}${o.varUnidad?` (${o.varUnidad})`:""} por tratamiento`,{run:{bold:true,size:18}}));tbl({cols:["Tratamiento",`${o.varNombre||"Valor"}${o.varUnidad?` (${o.varUnidad})`:""}`],rows:cr})}
+    for(const t of o.resTablas||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}
     await figs(im("res"),"Figura");if(o.discusion){ch.push(para("Discusión",{run:{bold:true}}));txt(o.discusion)}
     h("8. Conclusiones y recomendaciones");txt(o.conclusiones);
     if(im("anx").length||o.anexos?.length){h("9. Anexos");await figs(im("anx"),"Figura");for(const t of o.anexos||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}}}
@@ -609,7 +614,8 @@ async function readDocx(file){const buf=await file.arrayBuffer(),pics=[];
     const t=e.textContent.trim();if(!t)return;const sc=secOf(t);if(sc&&(t.length<120||/^[^:]{0,60}:/.test(t)))secNow=sc;
     if(lastImg&&!lastImg.cap&&/^(figura|fig\.|foto|imagen)\s*\d/i.test(t)){lastImg.cap=t}lastImg=null});
   const capOf=t=>{for(const sib of [t.previousElementSibling,t.nextElementSibling]){const x=sib?.textContent.trim()||"";if(/^(cuadro|tabla)\s*\d/i.test(x))return x}return""};
-  const tables=[...doc.querySelectorAll("table")].map(t=>{const g=[],sp=[],cap=capOf(t);
+  {let sc="res";for(const el of doc.body.children){if(el.tagName==="TABLE"){el.dataset.sec=sc;continue}const t=el.textContent.trim(),k=t&&secOfT(t);if(k&&(t.length<120||/^[^:]{0,60}:/.test(t)))sc=k}}
+  const tables=[...doc.querySelectorAll("table")].map(t=>{const g=[],sp=[],cap=capOf(t),sec=t.dataset.sec||"";
       [...t.querySelectorAll("tr")].forEach((tr,ri)=>{g[ri]=g[ri]||[];sp[ri]=sp[ri]||[];let c=0;
         [...tr.children].forEach(td=>{while(g[ri][c]!==undefined)c++;const txt=td.textContent.replace(/\s+/g," ").trim(),cs=Math.max(1,+td.getAttribute("colspan")||1),rs=Math.max(1,+td.getAttribute("rowspan")||1);
           for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){g[ri+i]=g[ri+i]||[];sp[ri+i]=sp[ri+i]||[];g[ri+i][c+j]=txt;sp[ri+i][c+j]=i>0}c+=cs})});
@@ -617,7 +623,7 @@ async function readDocx(file){const buf=await file.arrayBuffer(),pics=[];
       /* encabezado en dos filas (ej.: "%" combinado arriba y "N", "P2O5", "K2O" abajo) */
       if(rows.length&&(spans[0]?.some(Boolean)||new Set(cols.filter(Boolean)).size<cols.filter(Boolean).length)&&rows[0].every((c,i)=>spans[0]?.[i]||(c&&isNaN(parseFloat(c))))){
         const r2=rows.shift(),s2=spans.shift();cols=cols.map((c,i)=>s2[i]||!r2[i]||r2[i]===c?c:c?`${r2[i]} (${c})`:r2[i])}
-      return{cols,cap,rows:rows.filter(r=>r.some(Boolean))}}).filter(t=>t.cols.length&&(t.rows.length||t.cols.some(Boolean)));
+      return{cols,cap,sec,rows:rows.filter(r=>r.some(Boolean))}}).filter(t=>t.cols.length&&(t.rows.length||t.cols.some(Boolean)));
   doc.querySelectorAll("table").forEach(t=>t.remove());
   const text=[...doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li")].map(e=>e.textContent.trim()).filter(Boolean).join("\n");
   const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=p.cap||`imagen-${i+1}`;bl.sec=p.sec||"res";return bl});
@@ -810,18 +816,19 @@ const TCOLS=["Código","Tratamiento","Producto / dosis","Observación"];
 let editId=null;
 const onImg=bad=>{if(bad)toast("#toastI","Solo imágenes JPG, PNG o WebP de máx. 8 MB.");render()};
 const iS=imgs($("#imgSuelo"),$("#thSuelo"),4,onImg),iM=imgs($("#imgMet"),$("#thMet"),6,onImg),iR=imgs($("#imgRes"),$("#thRes"),6,onImg),iA=imgs($("#imgAnx"),$("#thAnx"),8,onImg);
-function addAnx(t={caption:"",cols:["Columna 1","Columna 2","Columna 3"],rows:[]}){const d=document.createElement("div");d.className="anx";
+function addAnx(t={caption:"",cols:["Columna 1","Columna 2","Columna 3"],rows:[]},box=anx){const d=document.createElement("div");d.className="anx";
   d.innerHTML='<div class="r"><input class="capin" placeholder="Título de la tabla (ej.: Tabla A1. Costos por tratamiento)"><button type="button" class="x" aria-label="Quitar tabla">×</button></div><div class="h"></div>';
-  d.querySelector(".capin").value=t.caption||"";d.querySelector(".x").onclick=()=>{d.remove();render()};etable(d.querySelector(".h"),t.cols,t.rows);anx.append(d)}
+  d.querySelector(".capin").value=t.caption||"";d.querySelector(".x").onclick=()=>{d.remove();render()};etable(d.querySelector(".h"),t.cols,t.rows);box.append(d)}
+const readTabs=box=>[...box.children].map(d=>({caption:d.querySelector(".capin").value.trim(),...readT(d.querySelector(".h"))})).filter(t=>t.rows.length||t.caption);
 function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))o[k]=k==="temas"?fd.getAll(k):String(fd.get(k)).trim();o.temas=o.temas||[];
   o.trat=readT($("#tTrat"));o.chart=readT($("#tChart"));
-  o.anexos=[...anx.children].map(d=>({caption:d.querySelector(".capin").value.trim(),...readT(d.querySelector(".h"))})).filter(t=>t.rows.length||t.caption);
+  o.anexos=readTabs(anx);o.resTablas=readTabs($("#resTablas"));
   return o}
 function fill(o){o=o||{};f.reset();origI=null;iS.clear();iM.clear();iR.clear();iA.clear();for(const [k,v] of Object.entries(o))if(f.elements[k]&&typeof v==="string")f.elements[k].value=v;f.querySelectorAll("[name=temas]").forEach(c=>c.checked=(o.temas||[]).includes(c.value));
   etable($("#tTrat"),o.trat?.cols?.length?o.trat.cols:TCOLS,o.trat?.rows||[],{ph:["T0","","",""]});
   etable($("#tChart"),["Tratamiento","Valor"],o.chart?.rows||[],{fixedCols:true,ph:["T0","0"]});
   ubi.set(o.departamento,o.provincia,o.distrito);
-  anx.innerHTML="";(o.anexos||[]).forEach(addAnx);render()}
+  anx.innerHTML="";(o.anexos||[]).forEach(t=>addAnx(t));$("#resTablas").innerHTML="";(o.resTablas||[]).forEach(t=>addAnx(t,$("#resTablas")));render()}
 function chart(o){const rows=(o.chart?.rows||[]).map(r=>[r[0],parseFloat(String(r[1]||"").replace(",","."))]).filter(r=>r[0]&&!isNaN(r[1]));
   if(!rows.length)return"";const max=Math.max(...rows.map(r=>r[1]),0)||1,u=o.varUnidad?" "+o.varUnidad:"";
   return `<p class="cap">${esc(o.varNombre||"Variable evaluada")}${u?` (${esc(o.varUnidad)})`:""} por tratamiento</p><div class="bars" role="img" aria-label="${esc((o.varNombre||"Valores")+" por tratamiento")}">${rows.map(r=>`<div class="b"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="t"><i style="width:${Math.max(0,r[1]/max*100).toFixed(1)}%"></i></span><span class="v">${esc(r[1].toLocaleString("es-PE"))}${esc(u)}</span></div>`).join("")}</div>`}
@@ -835,7 +842,7 @@ function ficha(o,im){const sec=(n,t,inner)=>`<div class="blk"><h4>${n}. ${t}</h4
   ${sec(4,"Tratamientos",o.trat?.rows?.length?htmlT(o.trat):'<p class="empty">Por completar</p>')}
   ${sec(5,"Metodología",`<p>${val(o.metodologia)}</p>${pics(im.met,"wide")}`)}
   ${o.parametros?txt(6,"Factores en estudio",o.parametros):""}
-  ${sec(7,"Resultados",`${o.resultados?`<p>${esc(o.resultados)}</p>`:(o.chart?.rows?.length||im.res?.length)?"":'<p class="empty">Por completar</p>'}${chart(o)}${pics(im.res,"wide")}${o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""}`)}
+  ${sec(7,"Resultados",`${o.resultados?`<p>${esc(o.resultados)}</p>`:(o.chart?.rows?.length||im.res?.length||o.resTablas?.length)?"":'<p class="empty">Por completar</p>'}${chart(o)}${(o.resTablas||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("")}${pics(im.res,"wide")}${o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""}`)}
   ${txt(8,"Conclusiones y recomendaciones",o.conclusiones)}
   ${(o.anexos?.length||im.anx?.length)?sec(9,"Anexos",(o.anexos||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("")+pics(im.anx,"wide")):""}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
@@ -843,6 +850,7 @@ function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("
 function render(){const o=data();live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
+$("#addResT").onclick=()=>{const b=$("#resTablas");addAnx(undefined,b);b.lastChild.querySelector(".capin").focus();render()};
 /* ---- autocompletar estudio desde Word ---- */
 const wsI=(t,err)=>{const el=$("#wStatusI");el.textContent=t;el.classList.toggle("err",!!err)};
 const ESTI=["Planificado","Instalado / en curso","Concluido","Suspendido"],OFI=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TEI=TEMAS.map(t=>t[0]);
@@ -866,7 +874,9 @@ function applyI(o,tables,tIdx){f.querySelectorAll(".auto").forEach(e=>e.classLis
   const used=new Set();if(tIdx>=0&&tables[tIdx]){const t=tables[tIdx];etable($("#tTrat"),t.cols,t.rows,{ph:["T0","","",""]});f.querySelector('[data-group="trat"]').classList.add("auto");used.add(tIdx);n++}
   const g=(Array.isArray(o.grafico)?o.grafico:[]).map(r=>[String(r?.[0]??"").trim(),String(r?.[1]??"").trim()]).filter(r=>r[0]&&!isNaN(parseFloat(r[1].replace(",","."))));
   if(g.length){etable($("#tChart"),["Tratamiento","Valor"],g,{fixedCols:true,ph:["T0","0"]});n++}
-  const rest=tables.filter((_,i)=>!used.has(i));if(rest.length){anx.innerHTML="";rest.forEach((t,i)=>addAnx({caption:t.cap||`Tabla ${i+1} del documento`,cols:t.cols,rows:t.rows}));n++}
+  /* tablas de resultados: las que están en «Resultados» o cuyo título habla de resultados/evaluaciones; el resto va a Anexos */
+  const rest=tables.filter((_,i)=>!used.has(i)),isRes=t=>t.sec==="res"||/resultado|evaluaci|rendimiento|an[aá]lisis de varianza|anova|promedio/i.test(t.cap||"");
+  if(rest.length){anx.innerHTML="";$("#resTablas").innerHTML="";rest.forEach((t,i)=>addAnx({caption:t.cap||`Tabla ${i+1} del documento`,cols:t.cols,rows:t.rows},isRes(t)?$("#resTablas"):anx));n++}
   if(o.departamento||o.provincia||o.distrito){ubi.set(o.departamento,o.provincia,o.distrito);["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++}
   render();return n}
 let busyI=false;
