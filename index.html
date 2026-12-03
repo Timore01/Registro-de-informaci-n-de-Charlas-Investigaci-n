@@ -78,7 +78,7 @@ textarea{min-height:84px;resize:vertical}
 .anx .r{display:flex;gap:8px}
 .bad input,.bad select,.bad textarea,.bad .checks,.bad .tw{border-color:var(--err)}
 .msg{color:var(--err);font-size:13px;font-weight:500}
-.btn.danger{color:var(--err);border-color:currentColor;margin-left:auto}.btn.danger.sure{background:var(--err);color:#fff}
+.wbt{flex:1 1 100%}.wbh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.wbh .btn{flex:none;background:var(--field)}.btn.danger{color:var(--err);border-color:currentColor}.btn.danger.sure{background:var(--err);color:#fff}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:13px;color:var(--mute);margin:0}
 .toast{min-height:22px;font-size:14px;font-weight:600;color:var(--green)}
@@ -164,7 +164,7 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejC">Cargar ejemplo</button>
   </div>
   <form id="fC" novalidate autocomplete="off">
-    <div class="wordbox"><div><h2>¿Ya tienes el informe en Word o PDF?</h2><p>Súbelo (.docx o .pdf, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
+    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el informe en Word o PDF?</h2><button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
       <button class="btn pri" type="button" id="wordBtn">Subir informe (Word o PDF)</button><input type="file" id="word" accept=".docx,.pdf" hidden><div id="wStatus" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label><span class="req">Fecha de la charla</span><input type="date" name="fecha"></label>
@@ -243,7 +243,6 @@ dialog::backdrop{background:#0f2b19aa}
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
       <button class="btn" type="button" id="draftC">Guardar borrador</button>
       <span class="toast" id="toastC" role="status"></span>
-      <button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
   </form>
@@ -262,7 +261,7 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejI">Cargar ejemplo</button>
   </div>
   <form id="fI" novalidate autocomplete="off">
-    <div class="wordbox"><div><h2>¿Ya tienes el estudio en Word o PDF?</h2><p>Súbelo (.docx o .pdf, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
+    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el estudio en Word o PDF?</h2><button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
       <button class="btn pri" type="button" id="wordBtnI">Subir estudio (Word o PDF)</button><input type="file" id="wordI" accept=".docx,.pdf" hidden><div id="wStatusI" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label class="full"><span class="req">Título de la investigación</span><input name="titulo"></label>
@@ -353,7 +352,6 @@ dialog::backdrop{background:#0f2b19aa}
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
       <button class="btn" type="button" id="draftI">Guardar borrador</button>
       <span class="toast" id="toastI" role="status"></span>
-      <button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
   </form>
@@ -465,8 +463,8 @@ const blobUrls=ids=>(ids||[]).map(blobUrl).filter(Boolean);
 /* «Borrar todo»: pide un segundo clic para confirmar (sin ventanas emergentes) */
 function clearBtn(btn,form,doClear,toastSel){let t=null;const off=()=>{btn.classList.remove("sure");btn.textContent="Borrar todo";clearTimeout(t);t=null};
   btn.onclick=()=>{if(!t){btn.classList.add("sure");btn.textContent="¿Seguro? Clic otra vez";t=setTimeout(off,4000);return}
-    off();doClear();form.querySelectorAll(".auto,.autoOf,.bad").forEach(e=>e.classList.remove("auto","autoOf","bad"));form.querySelectorAll(".msg").forEach(e=>e.remove());
-    form.querySelectorAll("input[type=file]").forEach(i=>i.value="");toast(toastSel,"Formulario vacío.")}}
+    off();doClear();btn.textContent="Formulario vacío ✓";setTimeout(()=>{if(!t)btn.textContent="Borrar todo"},2000);form.querySelectorAll(".auto,.autoOf,.bad").forEach(e=>e.classList.remove("auto","autoOf","bad"));form.querySelectorAll(".msg").forEach(e=>e.remove());
+    form.querySelectorAll("input[type=file]").forEach(i=>i.value="");window.scrollTo({top:0})}}
 function mark(form,m,labels){form.querySelectorAll(".bad").forEach(e=>e.classList.remove("bad"));form.querySelectorAll(".msg").forEach(e=>e.remove());
   m.forEach(k=>{const el=form.querySelector(`[data-group="${k}"]`)||form.elements[k]?.closest?.("label");if(!el)return;el.classList.add("bad");
     const s=document.createElement("span");s.className="msg";s.textContent=labels[k]||"Campo obligatorio.";el.append(s)});
