@@ -78,6 +78,7 @@ textarea{min-height:84px;resize:vertical}
 .anx .r{display:flex;gap:8px}
 .bad input,.bad select,.bad textarea,.bad .checks,.bad .tw{border-color:var(--err)}
 .msg{color:var(--err);font-size:13px;font-weight:500}
+.btn.danger{color:var(--err);border-color:currentColor;margin-left:auto}.btn.danger.sure{background:var(--err);color:#fff}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:13px;color:var(--mute);margin:0}
 .toast{min-height:22px;font-size:14px;font-weight:600;color:var(--green)}
@@ -242,6 +243,7 @@ dialog::backdrop{background:#0f2b19aa}
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
       <button class="btn" type="button" id="draftC">Guardar borrador</button>
       <span class="toast" id="toastC" role="status"></span>
+      <button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
   </form>
@@ -351,6 +353,7 @@ dialog::backdrop{background:#0f2b19aa}
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
       <button class="btn" type="button" id="draftI">Guardar borrador</button>
       <span class="toast" id="toastI" role="status"></span>
+      <button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
   </form>
@@ -459,6 +462,11 @@ const LURL=new Map();
 async function loadLocalFiles(){try{for(const [k,v] of await LDB.all())if(v instanceof Blob&&!LURL.has(k))LURL.set(k,URL.createObjectURL(v))}catch(_){}}
 const blobUrl=id=>String(id).startsWith("l_")?(LURL.get(id)||""):"/_blob/"+id;
 const blobUrls=ids=>(ids||[]).map(blobUrl).filter(Boolean);
+/* «Borrar todo»: pide un segundo clic para confirmar (sin ventanas emergentes) */
+function clearBtn(btn,form,doClear,toastSel){let t=null;const off=()=>{btn.classList.remove("sure");btn.textContent="Borrar todo";clearTimeout(t);t=null};
+  btn.onclick=()=>{if(!t){btn.classList.add("sure");btn.textContent="¿Seguro? Clic otra vez";t=setTimeout(off,4000);return}
+    off();doClear();form.querySelectorAll(".auto,.autoOf,.bad").forEach(e=>e.classList.remove("auto","autoOf","bad"));form.querySelectorAll(".msg").forEach(e=>e.remove());
+    form.querySelectorAll("input[type=file]").forEach(i=>i.value="");toast(toastSel,"Formulario vacío.")}}
 function mark(form,m,labels){form.querySelectorAll(".bad").forEach(e=>e.classList.remove("bad"));form.querySelectorAll(".msg").forEach(e=>e.remove());
   m.forEach(k=>{const el=form.querySelector(`[data-group="${k}"]`)||form.elements[k]?.closest?.("label");if(!el)return;el.classList.add("bad");
     const s=document.createElement("span");s.className="msg";s.textContent=labels[k]||"Campo obligatorio.";el.append(s)});
@@ -898,6 +906,7 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("")
     toast("#toastC",saveMsg(r,"Charla")+(up.fail?` ${up.fail} foto(s) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
+clearBtn($("#clearC"),f,()=>{editId=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
 $("#draftC").onclick=()=>toast("#toastC",save(KDC,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
 function edit(r){editId=r.id;fill(r.data);fotos.setIds(r.fotos);render()}
 $("#ejC").onclick=()=>fill({estado:"Realizada",cliente:"Cooperativa Agraria Mórrope",cultivo:"Arroz",evento:"Campaña de fertilización 2026",fecha:"2026-11-20",tipo:"Presencial",oficina:"Chiclayo",objetivo:"Capacitar a productores en la interpretación del análisis de suelo y el uso seguro de fertilizantes.",organizadores:"Oficina Chiclayo – Área técnica",distribuidor:"Agroservicios del Norte",local:"Local comunal de Mórrope",departamento:"Lambayeque",provincia:"Lambayeque",distrito:"Mórrope",temas:["Estudio / análisis de suelo y agua","Manejo seguro de fertilizantes"],titulo:"Del análisis de suelo a la dosis correcta",expMolinos:"Ing. Ana Torres",asistentes:"45",perfil:"Pequeños productores",temasExpuestos:"Toma de muestras de suelo y agua\nLectura del análisis\nAlmacenamiento y aplicación segura",productos:"Línea de fertilizantes NPK",materiales:"Folletos y bolsas para muestreo",impacto:"45 productores capacitados; 12 solicitaron análisis de suelo.",invitados:[{n:"Luis Paredes",i:"Agencia Agraria Lambayeque"}]});
@@ -1012,6 +1021,7 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("")
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
+clearBtn($("#clearI"),f,()=>{editId=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
 $("#draftI").onclick=()=>toast("#toastI",save(KDI,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
 function edit(r){editId=r.id;fill(r.data);iS.setIds(r.imgs?.suelo);iM.setIds(r.imgs?.met);iR.setIds(r.imgs?.res);iA.setIds(r.imgs?.anx);render()}
 $("#ejI").onclick=()=>fill({tempMin:"19",tempMax:"31",tempProm:"25",tempNota:"Noches cálidas durante el macollamiento",latitud:"6°46'12'' S",longitud:"79°58'30'' O",altitud:"18",organizador:"Área técnica Chiclayo",sucursal:"Chiclayo",estado:"Concluido",cliente:"Fundo San José",fechaInstalacion:"2026-03-10",fechaConclusion:"2026-08-05",parametros:"Rendimiento (t/ha), altura de planta (cm), n.º de macollos por m²",tema:"Niveles de fertilización NPK en arroz",titulo:"Respuesta del arroz a tres niveles de fertilización NPK en Mórrope",autores:"Ana Torres, Luis Paredes",
