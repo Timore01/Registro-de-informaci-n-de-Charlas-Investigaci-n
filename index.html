@@ -38,7 +38,7 @@ h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tabs a:not([aria-current=page]):hover{background:#ffffff14;color:#fff}
 .wrap{max-width:1240px;margin:auto;padding:28px max(4vw,16px) 60px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
-.wrap[hidden]{display:none}
+.wrap[hidden],#sorteoBox[hidden]{display:none}
 .head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
 .head h1{font-size:clamp(30px,4vw,44px)}
 .head p{margin:6px 0 0;color:var(--mute)}
@@ -78,6 +78,8 @@ textarea{min-height:84px;resize:vertical}
 .anx .r{display:flex;gap:8px}
 .bad input,.bad select,.bad textarea,.bad .checks,.bad .tw{border-color:var(--err)}
 .msg{color:var(--err);font-size:13px;font-weight:500}
+.codeOut{font:700 15px Archivo;letter-spacing:.02em}.okbar{background:var(--soft);border:1px solid var(--green);border-radius:12px;padding:12px 14px;margin-bottom:12px}.okbar b{font:700 16px Archivo}
+.code{display:inline-block;font:700 12px Archivo;background:var(--soft);color:var(--green);border-radius:6px;padding:1px 6px;margin-right:6px}
 .wbt{flex:1 1 100%}.wbh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.wbh .btn{flex:none;background:var(--field)}.btn.danger{color:var(--err);border-color:currentColor}.btn.danger.sure{background:var(--err);color:#fff}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:13px;color:var(--mute);margin:0}
@@ -167,6 +169,8 @@ dialog::backdrop{background:#0f2b19aa}
     <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el informe en Word o PDF?</h2><button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
       <button class="btn pri" type="button" id="wordBtn">Subir informe (Word o PDF)</button><input type="file" id="word" accept=".docx,.pdf" hidden><div id="wStatus" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
+      <label><span>Tipo de registro</span><select name="regTipo"><option value="CT">CT · Charla técnica</option><option value="CH">CH · Charla / capacitación a agricultores</option></select></label>
+      <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"><span class="help" id="codeHintC">La letra indica la modalidad: P presencial, C en campo, V virtual, M magistral.</span></label>
       <label><span class="req">Fecha de la charla</span><input type="date" name="fecha"></label>
       <label><span class="req">Tipo de charla</span><select name="tipo"><option value="">Seleccionar</option><option value="Presencial">Presencial (auditorio / local)</option><option>En campo</option><option>Virtual</option><option>Magistral</option></select><span class="help">En campo: junto a los agricultores (escuela o día de campo, parcela, fundo). Presencial: auditorio, local o salón.</span></label>
       <label><span class="req">Oficina responsable</span><select name="oficina" id="oficinaSel"><option value="">Seleccionar</option><option>Arequipa</option><option>Chiclayo</option><option>Lima</option><option>Piura</option><option>Tarapoto</option><option>Trujillo</option></select><span class="help" id="ofHint">Se completa sola según el lugar (provincia y departamento) y el expositor, con base en las charlas ya registradas.</span></label>
@@ -174,6 +178,7 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Cliente / tercero</span><input name="cliente" placeholder="Ej.: cooperativa, junta de usuarios, empresa"></label>
       <label><span>Distribuidor</span><input name="distribuidor" placeholder="Distribuidor que participó o auspició"></label>
       <label><span>N.º de liquidación / referencia</span><input name="liquidacion"><span class="help">En la integración, se vincularía automáticamente.</span></label>
+      <label class="full"><span>Correo para la verificación</span><input type="email" name="correoVerif" placeholder="Ej.: nombre@molinosycia.com"><span class="help">Al guardar se prepara un correo de verificación con el código y el resumen del registro.</span></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>1</i><h2>Título del evento</h2></div></legend>
       <label class="full"><span class="req">Título de la charla / evento</span><input name="titulo" placeholder="Ej.: Manejo nutricional en palto y fertilización para el llenado de fruto"></label>
@@ -206,6 +211,11 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span class="req">Departamento</span><select name="departamento" class="dep"><option value="">Seleccionar</option></select></label>
       <label><span class="req">Provincia</span><select name="provincia"><option value="">Elige el departamento</option></select></label>
       <label><span class="req">Distrito</span><select name="distrito"><option value="">Elige la provincia</option></select></label>
+      <div class="sub">Georreferenciación</div>
+      <label><span>Latitud</span><input name="latitud" placeholder="Ej.: 9°28'33'' S  o  -9.4758"></label>
+      <label><span>Longitud</span><input name="longitud" placeholder="Ej.: 78°18'23'' O  o  -78.3064"></label>
+      <label><span>Altitud (msnm)</span><input name="altitud" inputmode="decimal" placeholder="Ej.: 45"></label>
+      <div class="lbl"><span>Ubicación en el mapa</span><p class="help" id="mapLinkC">Completa latitud y longitud para ver el punto en el mapa.</p></div>
     </fieldset>
     <fieldset><legend><div class="sec"><i>6</i><h2>Evento</h2></div></legend>
       <label class="full"><span class="req">Evento</span><input name="evento" placeholder="Ej.: escuela de campo dirigida a productores de palto"></label>
@@ -232,6 +242,9 @@ dialog::backdrop{background:#0f2b19aa}
     <fieldset><legend><div class="sec"><i>13</i><h2>Otros</h2></div></legend>
       <label class="full"><span class="req">Otros / materiales entregados</span><textarea name="materiales" placeholder="Ej.: gorros, libretas, lapiceros y trípticos"></textarea></label>
       <label class="chk full" style="justify-self:start"><input type="checkbox" name="sorteo" value="Sí">Se realizó un sorteo</label>
+      <div class="lbl full" id="sorteoBox" hidden><span>Premios del sorteo</span>
+        <p class="help">Un premio por fila: el objeto, quién lo ganó y su precio en soles.</p>
+        <div id="tPremios"></div><p class="help" id="premTot"></p></div>
     </fieldset>
     <fieldset><legend><div class="sec"><i>+</i><h2>Fotografías</h2></div></legend>
       <div class="lbl full" data-group="fotos"><span class="req">Fotografías</span>
@@ -264,6 +277,8 @@ dialog::backdrop{background:#0f2b19aa}
     <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el estudio en Word o PDF?</h2><button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
       <button class="btn pri" type="button" id="wordBtnI">Subir estudio (Word o PDF)</button><input type="file" id="wordI" accept=".docx,.pdf" hidden><div id="wStatusI" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
+      <label><span>Tipo de registro</span><select name="regTipo"><option value="INV">INV · Investigación / ensayo</option><option value="INF">INF · Informe técnico</option></select></label>
+      <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"></label>
       <label class="full"><span class="req">Título de la investigación</span><input name="titulo"></label>
       <label class="full"><span class="req">Autor(es)</span><input name="autores" placeholder="Separar con comas"></label>
       <label><span>Organizador(es) / responsable</span><input name="organizador"></label>
@@ -273,14 +288,15 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Fecha de instalación</span><input type="date" name="fechaInstalacion"></label>
       <label><span>Fecha de conclusión</span><input type="date" name="fechaConclusion"></label>
       <label class="full"><span>Tema</span><input name="tema" placeholder="Se completa solo al subir el documento. Ej.: inducción floral con nitrato de potasio foliar en mango"><span class="help">Puedes corregirlo o escribirlo a mano.</span></label>
+      <label class="full"><span>Correo para la verificación</span><input type="email" name="correoVerif" placeholder="Ej.: nombre@molinosycia.com"><span class="help">Al guardar se prepara un correo de verificación con el código y el resumen del registro.</span></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>1</i><h2>Introducción</h2></div></legend>
-      <label class="full"><span class="req">Introducción</span><textarea name="introduccion" rows="5" placeholder="Qué se estudia, por qué es importante y el objetivo del ensayo"></textarea></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>2</i><h2>Antecedentes y manejo agronómico</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>1</i><h2>Introducción, antecedentes y objetivos</h2></div></legend>
+      <label class="full"><span class="req">Introducción</span><textarea name="introduccion" rows="5" placeholder="Qué se estudia y por qué es importante"></textarea></label>
       <label class="full"><span>Antecedentes y manejo agronómico</span><textarea name="antecedentes" rows="4" placeholder="Situación de la campaña, manejo previo del productor, aplicaciones anteriores"></textarea></label>
+      <label class="full"><span>Objetivos</span><textarea name="objetivos" rows="3" placeholder="Objetivo general y objetivos específicos del ensayo"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>3</i><h2>Materiales y métodos</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>2</i><h2>Materiales y métodos, tratamientos y metodología</h2></div></legend>
+      <div class="sub" style="border-top:0;padding-top:0">Materiales: localidad, clima y cultivo</div>
       <label class="full"><span class="req">Localidad</span><input name="localidad" placeholder="Fundo / parcela, coordenadas, altitud"></label>
       <label class="full"><span>Buscar distrito</span><input class="ubiq" list="ubiList" autocomplete="off" placeholder="Ej.: Casma, San Ramón, Mórrope"><span class="help">Escribe el distrito y elígelo de la lista: la provincia y el departamento se completan solos.</span></label>
       <label><span>Departamento</span><select name="departamento" class="dep"><option value="">Seleccionar</option></select></label>
@@ -303,23 +319,20 @@ dialog::backdrop{background:#0f2b19aa}
         <input type="file" id="imgSuelo" accept=".jpg,.jpeg,.png,.webp" multiple>
         <div class="thumbs" id="thSuelo"></div></div>
       <label class="full"><span class="req">Diseño experimental</span><textarea name="diseno" placeholder="Ej.: bloques completos al azar, 5 tratamientos × 3 bloques"></textarea></label>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>4</i><h2>Tratamientos</h2></div></legend>
+      <div class="sub">Tratamientos</div>
       <div class="lbl full" data-group="trat"><span class="req">Tratamientos</span>
         <p class="help">Puedes renombrar las columnas y agregar filas o columnas.</p>
         <div id="tTrat"></div></div>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>5</i><h2>Metodología</h2></div></legend>
+      <div class="sub">Metodología</div>
       <label class="full"><span class="req">Metodología</span><textarea name="metodologia" rows="5" placeholder="Área experimental, plantas y brotes evaluados, escala de evaluación, dosis, n.º de aplicaciones e intervalos"></textarea></label>
       <div class="lbl full"><span>Figuras de la metodología</span>
         <p class="help">Ej.: escala de evaluación fenológica, croquis del ensayo.</p>
         <input type="file" id="imgMet" accept=".jpg,.jpeg,.png,.webp" multiple>
         <div class="thumbs" id="thMet"></div></div>
-    </fieldset>
-    <fieldset><legend><div class="sec"><i>6</i><h2>Factores en estudio</h2></div></legend>
+      <div class="sub">Factores en estudio</div>
       <label class="full"><span>Factores en estudio / parámetros evaluados</span><textarea name="parametros" placeholder="Ej.: n.º de días de adelanto de la floración; nivel fenológico de las yemas (escala 1–4)"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>7</i><h2>Resultados</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>3</i><h2>Resultados</h2></div></legend>
       <label class="full"><span>Descripción de resultados</span><textarea name="resultados" rows="4"></textarea></label>
       <div class="sub">Gráfico de resultados</div>
       <label><span>Variable evaluada</span><input name="varNombre" placeholder="Ej.: Rendimiento"></label>
@@ -337,10 +350,10 @@ dialog::backdrop{background:#0f2b19aa}
         <button class="add" type="button" id="addResT">+ Añadir tabla de resultados</button></div>
       <label class="full"><span>Discusión</span><textarea name="discusion" rows="4" placeholder="Opcional: interpretación de los resultados"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>8</i><h2>Conclusiones y recomendaciones</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>4</i><h2>Conclusiones y recomendaciones</h2></div></legend>
       <label class="full"><span class="req">Conclusiones y recomendaciones</span><textarea name="conclusiones" rows="5"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>9</i><h2>Anexos</h2></div></legend>
+    <fieldset><legend><div class="sec"><i>5</i><h2>Anexos</h2></div></legend>
       <div class="lbl full"><span>Imágenes</span>
         <input type="file" id="imgAnx" accept=".jpg,.jpeg,.png,.webp" multiple>
         <div class="thumbs" id="thAnx"></div></div>
@@ -367,7 +380,7 @@ dialog::backdrop{background:#0f2b19aa}
 <main class="wrap" id="v-reportes" hidden>
   <div class="head">
     <div><h1>Listado y reportes</h1><p>Todos los registros de charlas e investigaciones, con filtros y descarga a Excel.</p></div>
-    <div class="actions"><button class="btn" type="button" id="rCopy">Copiar tabla</button><button class="btn pri" type="button" id="rXlsx">Descargar Excel</button></div>
+    <div class="actions"><button class="btn" type="button" id="rCopy">Copiar tabla</button><button class="btn" type="button" id="rXlsx" title="La tabla tal como se ve, con todas las columnas">Descargar listado (Excel)</button><button class="btn pri" type="button" id="rRes" title="Formato Resumen ChT.: hojas Charlas y Ensayos, ordenadas por mes">Descargar resumen (formato Resumen ChT.)</button></div>
   </div>
   <div class="filters" id="rFilters">
     <label class="q">Buscar<input type="search" id="rQ" placeholder="Título, expositor, lugar, cliente, cultivo, parámetro…"></label>
@@ -504,7 +517,7 @@ function seedLocalHist(){try{if(localStorage.getItem(HIST_KEY))return;const list
 async function seedSharedHist(){try{if(!S.db||compC.some(r=>r.id.startsWith("h26-"))||localStorage.getItem(HIST_KEY+"-db"))return;
   if(!(await S.user?.canEdit()))return;localStorage.setItem(HIST_KEY+"-db","1");
   for(const h of HIST)await S.db.collection("charlas").doc(h.id).set({json:JSON.stringify(h.data),titulo:h.data.titulo,autor:null,creado:h.creado,actualizado:new Date().toISOString(),fotos:[],original:null})}catch(_){}}
-let R=null;const refreshReport=()=>{if(R&&!$("#v-reportes").hidden)R.render()};
+let R=null,FR=[];const refreshReport=()=>{if(R&&!$("#v-reportes").hidden)R.render();FR.forEach(fn=>{try{fn()}catch(_){}})};
 const S={mode:"init",db:null,assets:null,user:null,me:null,canEdit:false};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const byDate=(a,b)=>String(b.creado||"").localeCompare(String(a.creado||""));
@@ -552,7 +565,7 @@ const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?
 const canDel=r=>S.mode!=="db"||S.canEdit||(r.autor&&r.autor===S.me);
 
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
-  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="orig">Original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
+  $("#dAct").innerHTML=(recInfo?.mail?`<a class="btn pri" href="${recInfo.mail}" target="_blank" rel="noopener">Enviar correo de verificación</a>`:"")+'<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="orig">Original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
   $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&(a==="word"||a==="orig"))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
     if(a==="copy")navigator.clipboard?.writeText($("#dBody").innerText).then(()=>e.target.textContent="Copiado",()=>e.target.textContent="No se pudo copiar")};
   if(!dlg.open)dlg.showModal()}
@@ -560,10 +573,11 @@ function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent
 async function names(recs){const ids=[...new Set(recs.map(r=>r.autor).filter(Boolean))];if(!S.user||!ids.length)return{};try{return await S.user.profiles(ids)}catch(_){return{}}}
 const whoLine=(r,ps)=>r.data?.historico?`<p class="who">Importado del ${esc(r.data.historico)}${r.data.numero?" · charla n.º "+esc(r.data.numero):""}</p>`:r.autor||r.creado?`<p class="who">Registrado${r.autor?" por "+esc(ps[r.autor]?.name||"un colega"):""}${r.creado?" el "+esc(new Date(r.creado).toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"numeric"})):""}</p>`:"";
 async function openRec(kind,r){const ps=await names([r]);const w=whoLine(r,ps);
-  if(kind==="c")showFicha(w+C.ficha(r.data,blobUrls(r.fotos)),canDel(r)||S.mode==="db"?()=>{go("charla");C.edit(r)}:null,{k:"c",r});
-  else showFicha(w+I.ficha(r.data,{suelo:blobUrls(r.imgs?.suelo),met:blobUrls(r.imgs?.met),res:blobUrls(r.imgs?.res),anx:blobUrls(r.imgs?.anx)}),()=>{go("investigacion");I.edit(r)},{k:"i",r})}
+  const cd=codeOf(r);const w2=cd?`<p class="who"><span class="code">${esc(cd)}</span></p>`:"";
+  if(kind==="c")showFicha(w2+w+C.ficha(r.data,blobUrls(r.fotos)),canDel(r)||S.mode==="db"?()=>{go("charla");C.edit(r)}:null,{k:"c",r});
+  else showFicha(w2+w+I.ficha(r.data,{suelo:blobUrls(r.imgs?.suelo),met:blobUrls(r.imgs?.met),res:blobUrls(r.imgs?.res),anx:blobUrls(r.imgs?.anx)}),()=>{go("investigacion");I.edit(r)},{k:"i",r})}
 /* ---------- resumen del compendio en Excel (formato «Resumen ChT. Molinos») ---------- */
-async function exportResumen(btn){const old=btn.textContent;btn.disabled=true;btn.textContent="Preparando…";
+async function exportResumen(btn,cRecs=compC,iRecs=compI,suffix=""){const old=btn.textContent;btn.disabled=true;btn.textContent="Preparando…";
   try{if(!window.ExcelJS)await loadScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
     const MES=["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SETIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
     const dmy=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(2,4)}`:"",zona=o=>[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ")||o.local||o.localidad||"-",dash=v=>String(v||"").trim()||"-";
@@ -579,13 +593,16 @@ async function exportResumen(btn){const old=btn.textContent;btn.disabled=true;bt
         if(j-i>1)ws.mergeCells(start,1,ws.rowCount,1);i=j}
       if(sumCol&&sorted.length){const r=ws.addRow([]);const c=r.getCell(sumCol);c.value={formula:`SUM(${ws.getColumn(sumCol).letter}2:${ws.getColumn(sumCol).letter}${ws.rowCount-1})`};c.font={name:FONT,bold:true};c.alignment={horizontal:"center"}}
       ws.autoFilter={from:{row:1,column:2},to:{row:1,column:heads.length}};return ws};
-    sheet("Charlas",["Mes","Número de charla","Fecha","Nombre de la Charla","Personas capacitadas","Cultivos tratados","Expositor","Zona a la que ha sido dirigida","Expositor invitado","Oficina","Tipo"],[11.5,12.7,12.8,59.8,13,21.5,21.2,34.8,40,12,14],
-      compC.map(r=>({f:r.data?.fecha||"",o:r.data||{}})),(x,n)=>{const o=x.o,inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
-        return[null,n,dmy(o.fecha),dash(o.titulo),o.asistentes?+o.asistentes:"",dash(o.cultivo),dash([o.expMolinos,o.expOtros].filter(Boolean).join(" / ")),zona(o),dash(inv),dash(o.oficina),o.tipo==="Magistral"?"MAGISTRAL":o.tipo==="En campo"?"En campo":o.tipo||""]},5);
-    sheet("Ensayos",["Mes","Número de ensayo","Fecha de instalación","Título del ensayo","Fecha de conclusión","Cultivo","Autor(es)","Zona / localidad","Cliente / tercero","Sucursal","Estado","Tema"],[11.5,12.7,12.8,59.8,12.8,21.5,30,34.8,24,12,16,40],
-      compI.map(r=>({f:r.data?.fechaInstalacion||"",o:r.data||{}})),(x,n)=>{const o=x.o;
-        return[null,n,dmy(o.fechaInstalacion),dash(o.titulo),dmy(o.fechaConclusion)||"-",dash(o.cultivo),dash(o.autores),zona(o),dash(o.cliente),dash(o.sucursal),dash(o.estado),dash(o.tema||(o.temas||[]).join(", "))]});
-    const buf=await wb.xlsx.writeBuffer();await saveBlob(`Resumen ChT. Molinos ${new Date().getFullYear()}.xlsx`,new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));btn.textContent="Descargado"}
+    const cm=codeMap().map,num=v=>{const x=parseFloat(String(v||"").replace(",","."));return isNaN(x)?dash(v):x};
+    const prem=o=>o.sorteo==="Sí"?((o.premios?.rows||[]).map(r=>`${r[0]}${r[1]?` → ${r[1]}`:""}${r[2]?` (S/ ${r[2]})`:""}`).join("; ")||"Sí"):"No";
+    const premT=o=>(o.premios?.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);
+    sheet("Charlas",["Mes","Número de charla","Código","Fecha","Nombre de la Charla","Personas capacitadas","Cultivos tratados","Expositor","Zona a la que ha sido dirigida","Expositor invitado","Oficina","Tipo","Latitud","Longitud","Altitud (msnm)","Sorteo (premio → ganador)","Valor premios (S/)"],[11.5,12.7,16,12.8,59.8,13,21.5,21.2,34.8,40,12,14,16,16,11,40,12],
+      cRecs.map(r=>({f:r.data?.fecha||"",o:r.data||{},id:r.id})),(x,n)=>{const o=x.o,inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
+        return[null,n,cm.get(x.id)||"-",dmy(o.fecha),dash(o.titulo),o.asistentes?+o.asistentes:"",dash(o.cultivo),dash([o.expMolinos,o.expOtros].filter(Boolean).join(" / ")),zona(o),dash(inv),dash(o.oficina),o.tipo==="Magistral"?"MAGISTRAL":o.tipo==="En campo"?"En campo":o.tipo||"",dash(o.latitud),dash(o.longitud),num(o.altitud),prem(o),premT(o)||""]},6);
+    sheet("Ensayos",["Mes","Número de ensayo","Código","Fecha de instalación","Título del ensayo","Fecha de conclusión","Cultivo","Autor(es)","Zona / localidad","Cliente / tercero","Sucursal","Estado","Tema","Latitud","Longitud","Altitud (msnm)"],[11.5,12.7,16,12.8,59.8,12.8,21.5,30,34.8,24,12,16,40,16,16,11],
+      iRecs.map(r=>({f:r.data?.fechaInstalacion||"",o:r.data||{},id:r.id})),(x,n)=>{const o=x.o;
+        return[null,n,cm.get(x.id)||"-",dmy(o.fechaInstalacion),dash(o.titulo),dmy(o.fechaConclusion)||"-",dash(o.cultivo),dash(o.autores),zona(o),dash(o.cliente),dash(o.sucursal),dash(o.estado),dash(o.tema||(o.temas||[]).join(", ")),dash(o.latitud),dash(o.longitud),num(o.altitud)]});
+    const buf=await wb.xlsx.writeBuffer();await saveBlob(`Resumen ChT. Molinos ${new Date().getFullYear()}${suffix?" - "+fileName(suffix).replace(/-/g," "):""}.xlsx`,new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));btn.textContent="Descargado"}
   catch(e){btn.textContent=e?.code==="declined"?"Cancelado":"No se pudo generar"}
   finally{setTimeout(()=>{btn.disabled=false;btn.textContent=old},2500)}}
 
@@ -613,35 +630,39 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
   const dd=d=>d?d.split("-").reverse().join("/"):"";
   if(kind==="c"){const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:(o.titulo||o.evento||"Charla técnica")+(o.fecha?` (${dd(o.fecha)})`:""),heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}));
-    ch.push(para(["Charla técnica",o.tipo,o.oficina?"Oficina "+o.oficina:"",o.estado,o.cliente?"Cliente: "+o.cliente:"",o.distribuidor?"Distribuidor: "+o.distribuidor:""].filter(Boolean).join(" · "),{run:{italics:true,size:20}}));
+    if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
+    ch.push(para([o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.tipo,o.oficina?"Oficina "+o.oficina:"",o.estado,o.cliente?"Cliente: "+o.cliente:"",o.distribuidor?"Distribuidor: "+o.distribuidor:""].filter(Boolean).join(" · "),{run:{italics:true,size:20}}));
     const tmw=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     lab("1. Título del evento",o.titulo);lab("2. Organizador",o.organizadores);
     lab("3. Expositores",[[o.expMolinos,o.expOtros].filter(Boolean).join(", "),(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ")].filter(Boolean).join(" — Invitados: "));
     lab("4. Temas",[tmw.length?"Clasificación: "+tmw.join(", ")+".":"",o.cultivo?"Cultivo(s): "+o.cultivo+".":"",o.temasExpuestos||""].filter(Boolean).join("\n"));
-    lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
+    lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
     lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
     lab("9. Productos promocionados",o.productos);lab("10. Preguntas de los asistentes",o.preguntas);lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
     lab("13. Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join(" "));
+    if(o.sorteo==="Sí"&&o.premios?.rows?.length){ch.push(para("Premios del sorteo",{run:{bold:true}}));tbl(o.premios);const t=(o.premios.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);if(t)ch.push(para(`Valor total de los premios: S/ ${t.toFixed(2)}`,{run:{size:18}}))}
 
     const ph=blobUrls(r.fotos);if(ph.length){h("Fotografías");await figs(ph,"Imagen")}}
   else{const im=k=>blobUrls(r.imgs?.[k]),ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:o.titulo||"Informe de investigación",heading:D.HeadingLevel.HEADING_1,spacing:{after:160}}));
+    if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
     if(o.autores)ch.push(para(o.autores,{run:{italics:true}}));
     const meta=[o.tema?"Tema: "+o.tema:"",o.organizador?"Responsable: "+o.organizador:"",o.sucursal?"Sucursal: "+o.sucursal:"",o.estado?"Estado: "+o.estado:"",o.cliente?"Cliente: "+o.cliente:"",o.fechaInstalacion?"Instalación: "+dd(o.fechaInstalacion):"",o.fechaConclusion?"Conclusión: "+dd(o.fechaConclusion):""].filter(Boolean);
     if(meta.length)ch.push(para(meta.join(" · "),{run:{size:18,color:"555555"}}));
-    h("1. Introducción");txt(o.introduccion);
-    if(o.antecedentes){h("2. Antecedentes y manejo agronómico");txt(o.antecedentes)}
-    h("3. Materiales y métodos");lab("Localidad",[o.localidad,ub].filter(Boolean).join(" — "));
+    h("1. Introducción, antecedentes y objetivos");txt(o.introduccion);
+    if(o.antecedentes){ch.push(para("Antecedentes y manejo agronómico",{run:{bold:true}}));txt(o.antecedentes)}
+    if(o.objetivos){ch.push(para("Objetivos",{run:{bold:true}}));txt(o.objetivos)}
+    h("2. Materiales y métodos, tratamientos y metodología");lab("Localidad",[o.localidad,ub].filter(Boolean).join(" — "));
     if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");if(tempTxt(o))lab("Temperatura",tempTxt(o));lab("Cultivo",o.cultivo);lab("Suelo",o.suelo);await figs(im("suelo"),"Figura");lab("Diseño experimental",o.diseno);
-    if(o.trat?.rows?.length){h("4. Tratamientos");ch.push(para("Cuadro 1. Tratamientos en estudio.",{run:{bold:true,size:18}}));tbl(o.trat)}
-    h("5. Metodología");txt(o.metodologia);await figs(im("met"),"Figura");
-    if(o.parametros){h("6. Factores en estudio");txt(o.parametros)}
-    h("7. Resultados");txt(o.resultados);
+    if(o.trat?.rows?.length){ch.push(para("Tratamientos",{run:{bold:true}}));ch.push(para("Cuadro 1. Tratamientos en estudio.",{run:{bold:true,size:18}}));tbl(o.trat)}
+    if(o.metodologia||im("met").length){ch.push(para("Metodología",{run:{bold:true}}));txt(o.metodologia);await figs(im("met"),"Figura")}
+    if(o.parametros){ch.push(para("Factores en estudio",{run:{bold:true}}));txt(o.parametros)}
+    h("3. Resultados");txt(o.resultados);
     const cr=(o.chart?.rows||[]).filter(x=>x[0]);if(cr.length){ch.push(para(`${o.varNombre||"Valor"}${o.varUnidad?` (${o.varUnidad})`:""} por tratamiento`,{run:{bold:true,size:18}}));tbl({cols:["Tratamiento",`${o.varNombre||"Valor"}${o.varUnidad?` (${o.varUnidad})`:""}`],rows:cr})}
     for(const t of o.resTablas||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}
     await figs(im("res"),"Figura");if(o.discusion){ch.push(para("Discusión",{run:{bold:true}}));txt(o.discusion)}
-    h("8. Conclusiones y recomendaciones");txt(o.conclusiones);
-    if(im("anx").length||o.anexos?.length){h("9. Anexos");await figs(im("anx"),"Figura");for(const t of o.anexos||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}}}
+    h("4. Conclusiones y recomendaciones");txt(o.conclusiones);
+    if(im("anx").length||o.anexos?.length){h("5. Anexos");await figs(im("anx"),"Figura");for(const t of o.anexos||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}}}
   ch.push(para(`Generado desde el registro de charlas técnicas e investigaciones · ${new Date().toLocaleDateString("es-PE")}`,{run:{size:16,color:"888888",italics:true},spacing:{before:300}}));
   const doc=new D.Document({styles:{default:{document:{run:{font:"Calibri",size:22}}}},sections:[{properties:{},children:ch}]});
   return D.Packer.toBlob(doc)}
@@ -757,6 +778,39 @@ function tempFrom(text){const o={},L=String(text||"").split(/\n/).find(l=>/^\s*t
   if(!mi&&!ma&&!pr){const ns=(v.match(/-?\d+(?:[.,]\d+)?(?=\s*°?\s*C\b)/gi)||[]).map(n);if(ns.length===1)o.tempProm=ns[0];else if(ns.length>=2){o.tempMin=ns[0];o.tempMax=ns[1]}}
   const nota=v.replace(/(m[ií]n(?:ima)?|m[aá]x(?:ima)?|promedio|media)\.?\s*(?:de\s*)?-?\d+(?:[.,]\d+)?\s*°?\s*C?\b/gi,"").replace(/entre\s*-?\d+(?:[.,]\d+)?\s*°?\s*C?\s*y\s*-?\d+(?:[.,]\d+)?\s*°?\s*C?\b/gi,"").replace(/-?\d+(?:[.,]\d+)?\s*°\s*C\b/gi,"")
     .replace(/^[\s,;.:–-]+|[\s,;:–-]+$/g,"").replace(/\s+/g," ").trim();if(/[a-záéíóúñ]{4}/i.test(nota))o.tempNota=nota.charAt(0).toUpperCase()+nota.slice(1);return o}
+/* ---------- códigos únicos: CT-P-2026-001 / CH-C-2026-002 / INV-2026-001 / INF-2026-001 ---------- */
+const MODL={Presencial:"P","En campo":"C",Virtual:"V",Magistral:"M"};
+const codePref=(k,o)=>k==="c"?(o?.regTipo==="CH"?"CH":"CT"):(o?.regTipo==="INF"?"INF":"INV");
+const codeYear=(k,o,creado)=>String((k==="c"?o?.fecha:o?.fechaInstalacion)||creado||new Date().toISOString()).slice(0,4);
+const parseCode=c=>{const m=String(c||"").match(/^(CT|CH|INF|INV)-(?:([A-Z])-)?(\d{4})-(\d+)$/);return m?{pref:m[1],year:m[3],num:+m[4]}:null};
+const mkCode=(k,o,pref,year,num)=>`${pref}-${k==="c"?(MODL[o?.tipo]||"P")+"-":""}${year}-${String(num).padStart(3,"0")}`;
+/* los registros sin código (históricos o anteriores) reciben uno por orden de fecha, sin chocar con los ya asignados */
+function codeMap(){const used={},map=new Map(),todo=[];
+  for(const [k,list] of [["c",compC],["i",compI]])for(const r of list){const o=r.data||{},pc=parseCode(o.codigo);
+    if(pc){(used[pc.pref+pc.year]=used[pc.pref+pc.year]||new Set()).add(pc.num);map.set(r.id,o.codigo)}else todo.push([k,r])}
+  todo.sort((a,b)=>String((a[0]==="c"?a[1].data?.fecha:a[1].data?.fechaInstalacion)||a[1].creado||"").localeCompare(String((b[0]==="c"?b[1].data?.fecha:b[1].data?.fechaInstalacion)||b[1].creado||""))||String(a[1].data?.numero||"").localeCompare(String(b[1].data?.numero||""),undefined,{numeric:true}));
+  for(const [k,r] of todo){const o=r.data||{},pref=codePref(k,o),y=codeYear(k,o,r.creado),u=used[pref+y]=used[pref+y]||new Set();let n=1;while(u.has(n))n++;u.add(n);map.set(r.id,mkCode(k,o,pref,y,n))}
+  return{map,used}}
+const codeOf=r=>codeMap().map.get(r.id)||"";
+/* código al guardar: conserva el número si ya tenía (actualiza la letra de modalidad); si cambia el tipo o el año, toma el siguiente libre */
+function assignCode(k,o,rec){const {map,used}=codeMap(),pref=codePref(k,o),y=codeYear(k,o,rec?.creado),old=parseCode(rec?map.get(rec.id):"");
+  if(old&&old.pref===pref&&old.year===y)return mkCode(k,o,pref,y,old.num);
+  const u=used[pref+y]||new Set();return mkCode(k,o,pref,y,Math.max(0,...u)+1)}
+function nextCodePreview(k,o,rec){try{return assignCode(k,o,rec)}catch(_){return""}}
+/* correo de verificación (se abre en el programa de correo con todo listo para enviar) */
+function mailVerif(k,o,code){const to=String(o.correoVerif||"").trim();if(!to)return"";
+  const dd=d=>d?d.split("-").reverse().join("/"):"",ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
+  const lines=k==="c"?[`Código: ${code}`,`Título: ${o.titulo||o.evento||""}`,`Fecha: ${dd(o.fecha)}`,`Modalidad: ${o.tipo||""}`,`Oficina: ${o.oficina||""}`,`Lugar: ${[o.local,ub].filter(Boolean).join(" — ")}`,
+      o.latitud||o.longitud?`Coordenadas: ${[o.latitud,o.longitud].filter(Boolean).join(", ")}${o.altitud?` · ${o.altitud} msnm`:""}`:"",`Expositor(es): ${[o.expMolinos,o.expOtros].filter(Boolean).join(", ")}`,`Asistentes: ${o.asistentes||""}`,`Cultivo(s): ${o.cultivo||""}`,
+      o.sorteo==="Sí"?`Sorteo: ${(o.premios?.rows||[]).map(r=>`${r[0]} → ${r[1]}${r[2]?` (S/ ${r[2]})`:""}`).join("; ")||"sí"}`:""]
+    :[`Código: ${code}`,`Título: ${o.titulo||""}`,`Autor(es): ${o.autores||""}`,`Tipo: ${o.regTipo==="INF"?"Informe técnico":"Investigación / ensayo"}`,`Sucursal: ${o.sucursal||""}`,`Estado: ${o.estado||""}`,`Instalación: ${dd(o.fechaInstalacion)}`,`Conclusión: ${dd(o.fechaConclusion)}`,`Localidad: ${[o.localidad,ub].filter(Boolean).join(" — ")}`,`Cultivo: ${o.cultivo||""}`];
+  const body=`Hola:\n\nSe registró ${k==="c"?"la charla":"el estudio"} con el código ${code}.\n\n${lines.filter(l=>l&&!/:\s*$/.test(l)).join("\n")}\n\nPor favor, revisa los datos y responde este correo para confirmar la verificación.\n\nRegistro de charlas técnicas e investigaciones · Molinos & Cía.`;
+  return`mailto:${encodeURIComponent(to).replace(/%40/g,"@")}?subject=${encodeURIComponent(`Verificación de registro ${code}`)}&body=${encodeURIComponent(body)}`}
+const KMAIL="molinos-correo";
+function openMail(u){try{const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}catch(_){}}
+const savedMail=()=>{try{return localStorage.getItem(KMAIL)||""}catch(_){return""}},rememberMail=m=>{try{if(m)localStorage.setItem(KMAIL,m)}catch(_){}};
+function okBanner(k,o,code){const m=mailVerif(k,o,code);
+  return`<div class="okbar"><b>Registro guardado · código ${esc(code)}</b><p class="help" style="margin:4px 0 0">${m?`Se abrió el correo de verificación para <b>${esc(o.correoVerif)}</b>. Si no se abrió, usa el botón «Enviar correo de verificación».`:"No indicaste un correo para la verificación; puedes agregarlo editando el registro."}</p></div>`}
 const mapUrl=(la,lo)=>{const a=toDec(la,true),b=toDec(lo,false);return a!=null&&b!=null?`https://www.google.com/maps?q=${a.toFixed(6)},${b.toFixed(6)}`:""};
 function coordsFrom(text){const t=String(text||"").replace(/[´’′]/g,"'").replace(/[″”]/g,"''"),o={};
   const la=t.match(/latitud\s*:?\s*(-?[0-9°º'".,\s]+?(?:\s*(?:sur|norte|[SN])\b)?)(?=\s*(?:longitud|,|;|\.\s|$))/i);if(la)o.latitud=la[1].trim().replace(/[.,]$/,"");
@@ -781,7 +835,13 @@ function addGuest(n="",i=""){const d=document.createElement("div");d.className="
 function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))o[k]=k==="temas"||k==="cultivos"?fd.getAll(k):String(fd.get(k)).trim();
   o.temas=o.temas||[];o.sorteo=o.sorteo?"Sí":"No";o.cultivo=[...(o.cultivos||[]),o.otroCultivo||""].filter(Boolean).join(", ");delete o.cultivos;delete o.otroCultivo;
   o.invitados=[...guests.children].map(g=>({n:g.querySelector('[data-g=n]').value.trim(),i:g.querySelector('[data-g=i]').value.trim()})).filter(g=>g.n);
-  o.word=$("#word").files[0]?.name||"";return o}
+  o.word=$("#word").files[0]?.name||"";
+  if(o.sorteo==="Sí"){const t=readT($("#tPremios"));if(t.rows.length)o.premios=t}
+  return o}
+const PCOLS=["Objeto sorteado","Ganador(a)","Precio (S/)"],premTotal=o=>(o.premios?.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);
+function setPremios(rows){etable($("#tPremios"),PCOLS,rows||[],{fixedCols:true,ph:["Ej.: mochila","Nombre del ganador","Ej.: 45"]})}
+function toggleSorteo(){$("#sorteoBox").hidden=!f.sorteo.checked}
+f.sorteo.addEventListener("change",toggleSorteo);
 /* pone el texto de cultivo en las casillas; lo que no está en la lista va a «Otro cultivo» */
 function setCultivos(v,mark){const parts=String(v||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(x=>x.trim()).filter(Boolean),on=new Set(),otros=[];
   for(const p of parts){const m=cultivosDe(p);if(m.length)m.forEach(x=>on.add(x));else otros.push(p)}
@@ -790,25 +850,31 @@ function setCultivos(v,mark){const parts=String(v||"").split(/\s*(?:,|;|\/|\s+y\
 function fill(o){f.reset();fotos.clear();guests.innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
     if(k==="temas")f.querySelectorAll('[name=temas]').forEach(c=>c.checked=v.includes(c.value));
     else if(k==="sorteo")f.sorteo.checked=v==="Sí";else if(f.elements[k]&&typeof v==="string"&&f.elements[k].type!=="file")f.elements[k].value=v}
-  ubi.set(o?.departamento,o?.provincia,o?.distrito);
+  ubi.set(o?.departamento,o?.provincia,o?.distrito);setPremios(o?.premios?.rows);toggleSorteo();if(!f.elements.correoVerif.value)f.elements.correoVerif.value=savedMail();
   (o?.invitados||[]).forEach(g=>addGuest(g.n,g.i));if(!guests.children.length)addGuest();render()}
 function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join(", "),inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
   const temas=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])],ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
   const n=(i,t,v)=>blk(`${i}. ${t}`,v),TL={Presencial:"Presencial","En campo":"En campo",Virtual:"Virtual",Magistral:"Magistral"};
-  const meta=["Charla técnica",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
+  const meta=[o.codigo,o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
   const body=kvRows([["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Liquidación",esc(o.liquidacion||"")]])
    +n(1,"Título del evento",o.titulo)+n(2,"Organizador",o.organizadores)
    +n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))
    +n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.cultivo?"Cultivo(s): "+o.cultivo:"",o.temasExpuestos||""].filter(Boolean).join("\n"))
-   +n(5,"Sitio",[o.local,ub].filter(Boolean).join("\n"))+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
+   +n(5,"Sitio",[o.local,ub,o.latitud||o.longitud?"Coordenadas: "+[o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "):"",o.altitud?"Altitud: "+o.altitud+" msnm":""].filter(Boolean).join("\n"))
+   +(mapUrl(o.latitud,o.longitud)?`<p class="note" style="margin-top:-6px"><a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver el sitio en el mapa</a></p>`:"")+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
    +n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
    +n(9,"Productos promocionados",o.productos)+n(10,"Preguntas de los asistentes",o.preguntas)+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
-   +n(13,"Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
+   +n(13,"Otros",[o.materiales,o.sorteo==="Sí"&&!o.premios?.rows?.length?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
+   +(o.sorteo==="Sí"&&o.premios?.rows?.length?`<div class="blk"><h4>Sorteo</h4>${htmlT(o.premios)}${premTotal(o)?`<p class="cap">Valor total de los premios: S/ ${premTotal(o).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>`:""}</div>`:"")
    +pics(ph)+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
   return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||o.evento||"Nueva charla")}</h3></div>
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
-function render(){const o=data();live.innerHTML=ficha(o,fotos.get().map(x=>x.url));const tot=REQ.length+3;$("#progC").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){const o=data();
+  {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
+  {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
+  {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
+  live.innerHTML=ficha(o,fotos.get().map(x=>x.url));const tot=REQ.length+3;$("#progC").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addGuest").onclick=()=>{addGuest();guests.lastChild.querySelector("input").focus()};
 $("#wordBtn").onclick=()=>$("#word").click();
@@ -817,7 +883,7 @@ $("#word").onchange=e=>{const w=e.target.files[0];if(w&&w.size>15*1024*1024){e.t
 const ws=(t,err)=>{const el=$("#wStatus");el.textContent=t;el.classList.toggle("err",!!err)};
 const OF=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TI=["Presencial","En campo","Virtual","Magistral"],TE=TEMAS.map(t=>t[0]);
 const ESTC=["Programada","Realizada","Reprogramada","Cancelada"];
-const FIELDS={estado:"una de: "+ESTC.join(", ")+" (si la charla ya se dio, Realizada)",cliente:"cliente o tercero (cooperativa, empresa, junta) con quien se hizo la charla",cultivo:"cultivo(s) a los que se refiere la charla",evento:"evento: tipo o descripción del evento (ej.: escuela de campo dirigida a productores de palto); si no hay, el nombre del evento",fecha:"fecha de la charla en formato AAAA-MM-DD (si solo aparece día/mes, usa el año del documento)",preguntas:"preguntas de los asistentes",tipo:"una de: "+TI.join(", ")+". Usa Virtual SOLO si el documento dice que fue virtual o en línea (Zoom, Meet, Teams, webinar); Magistral si lo dice; En campo si fue en campo junto a los agricultores (escuela de campo, día de campo, parcela, fundo, chacra); Presencial si fue en auditorio, local, salón u otro recinto",oficina:"una de: "+OF.join(", "),liquidacion:"n.º de liquidación o referencia",objetivo:"objetivo de la charla",organizadores:"organizador(es)",distribuidor:"distribuidor que participó o auspició",local:"local o plataforma",departamento:"departamento del Perú, una de: "+DEPS.join(", "),provincia:"provincia",distrito:"distrito",temas:"lista con cero o más de: "+TE.join(" | "),otrosTemas:"otros temas que no encajan en la lista anterior",titulo:"título del evento o de la charla",expMolinos:"expositores de Molinos, separados por comas",expOtros:"otros expositores de Molinos",invitados:'lista de expositores invitados externos como objetos {"n":nombre,"i":institución}',asistentes:"número de asistentes, solo dígitos",perfil:"perfil de asistentes (quiénes asistieron)",temasExpuestos:"temas expuestos, uno por línea",productos:"productos promocionados",materiales:"otros / materiales entregados a los participantes",impacto:"impacto o resultados",comentarios:"comentarios u observaciones",sorteo:'"Sí" si hubo sorteo, "No" si dice que no hubo, "" si no lo menciona'};
+const FIELDS={latitud:"latitud del lugar de la charla tal como aparece (ej.: 9°28'33'' S)",longitud:"longitud del lugar tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en msnm, solo el número",estado:"una de: "+ESTC.join(", ")+" (si la charla ya se dio, Realizada)",cliente:"cliente o tercero (cooperativa, empresa, junta) con quien se hizo la charla",cultivo:"cultivo(s) a los que se refiere la charla",evento:"evento: tipo o descripción del evento (ej.: escuela de campo dirigida a productores de palto); si no hay, el nombre del evento",fecha:"fecha de la charla en formato AAAA-MM-DD (si solo aparece día/mes, usa el año del documento)",preguntas:"preguntas de los asistentes",tipo:"una de: "+TI.join(", ")+". Usa Virtual SOLO si el documento dice que fue virtual o en línea (Zoom, Meet, Teams, webinar); Magistral si lo dice; En campo si fue en campo junto a los agricultores (escuela de campo, día de campo, parcela, fundo, chacra); Presencial si fue en auditorio, local, salón u otro recinto",oficina:"una de: "+OF.join(", "),liquidacion:"n.º de liquidación o referencia",objetivo:"objetivo de la charla",organizadores:"organizador(es)",distribuidor:"distribuidor que participó o auspició",local:"local o plataforma",departamento:"departamento del Perú, una de: "+DEPS.join(", "),provincia:"provincia",distrito:"distrito",temas:"lista con cero o más de: "+TE.join(" | "),otrosTemas:"otros temas que no encajan en la lista anterior",titulo:"título del evento o de la charla",expMolinos:"expositores de Molinos, separados por comas",expOtros:"otros expositores de Molinos",invitados:'lista de expositores invitados externos como objetos {"n":nombre,"i":institución}',asistentes:"número de asistentes, solo dígitos",perfil:"perfil de asistentes (quiénes asistieron)",temasExpuestos:"temas expuestos, uno por línea",productos:"productos promocionados",materiales:"otros / materiales entregados a los participantes",impacto:"impacto o resultados",comentarios:"comentarios u observaciones",sorteo:'"Sí" si hubo sorteo, "No" si dice que no hubo, "" si no lo menciona'};
 const LABELS={cliente:["cliente / tercero","cliente","tercero"],cultivo:["cultivo(s)","cultivos","cultivo"],estado:["estado"],evento:["evento","actividad","campaña"],fecha:["fecha"],tipo:["tipo de charla","modalidad","tipo"],oficina:["oficina responsable","oficina"],liquidacion:["n.º de liquidación","nº de liquidación","liquidación","referencia"],objetivo:["objetivo","objetivos"],organizadores:["organizador(es)","organizadores","organizador","organizado por"],distribuidor:["distribuidor"],local:["local o plataforma","local","lugar","plataforma"],departamento:["departamento","región"],provincia:["provincia"],distrito:["distrito"],otrosTemas:["otros temas"],titulo:["título del evento","título de la charla","título","tema de la charla"],preguntas:["preguntas de los asistentes","preguntas"],expMolinos:["expositores de molinos","expositor de molinos","expositor(es)","expositores","expositor","ponente"],asistentes:["número de asistentes","n.º de asistentes","asistentes","participantes"],perfil:["perfil de asistentes","perfil"],temasExpuestos:["temas expuestos","temas tratados","contenido"],productos:["productos promocionados","productos"],materiales:["materiales entregados","materiales","otros"],impacto:["impacto","resultados"],comentarios:["comentarios","observaciones"],sorteo:["sorteo"]};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 function byLabels(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),o={},all=[];
@@ -886,6 +952,7 @@ async function fromWord(file){if(busy)return;busy=true;$("#wordBtn").disabled=tr
       catch(e){if(e?.code==="rate_limited")ws("Claude está ocupado; uso lectura por etiquetas.");}}
     if(!o){o=byLabels(text);how="etiquetas"}
     if(!o.tipo)o.tipo=tipoDe(text);
+    {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.cultivo){const c=cultivosDe([o.titulo,o.evento,o.objetivo,o.temasExpuestos,o.productos].filter(Boolean).join(" ")||text);if(c.length)o.cultivo=c.join(", ")}
     let n=applyAuto(clean(o));
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.local.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
@@ -899,16 +966,18 @@ f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{exposito
 async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled=true;toast("#toastC","Guardando…");
   try{const up=await upImgs(fotos.get());const prev=compC.find(r=>r.id===editId);
     const original=await upOriginal($("#word").files[0],prev?.original);
+    o.codigo=assignCode("c",o,prev);
     const rec={id:editId||newId(),data:o,fotos:up.ids,original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("c",rec);if(r!=="ok"){toast("#toastC",saveMsg(r,"Charla"));return}
-    try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("")
+    rememberMail(o.correoVerif);const mail=mailVerif("c",o,o.codigo);
+    try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec,mail});fill(null);ws("");if(mail)openMail(mail)
     toast("#toastC",saveMsg(r,"Charla")+(up.fail?` ${up.fail} foto(s) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
 clearBtn($("#clearC"),f,()=>{editId=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
 $("#draftC").onclick=()=>toast("#toastC",save(KDC,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
 function edit(r){editId=r.id;fill(r.data);fotos.setIds(r.fotos);render()}
 $("#ejC").onclick=()=>fill({estado:"Realizada",cliente:"Cooperativa Agraria Mórrope",cultivo:"Arroz",evento:"Campaña de fertilización 2026",fecha:"2026-11-20",tipo:"Presencial",oficina:"Chiclayo",objetivo:"Capacitar a productores en la interpretación del análisis de suelo y el uso seguro de fertilizantes.",organizadores:"Oficina Chiclayo – Área técnica",distribuidor:"Agroservicios del Norte",local:"Local comunal de Mórrope",departamento:"Lambayeque",provincia:"Lambayeque",distrito:"Mórrope",temas:["Estudio / análisis de suelo y agua","Manejo seguro de fertilizantes"],titulo:"Del análisis de suelo a la dosis correcta",expMolinos:"Ing. Ana Torres",asistentes:"45",perfil:"Pequeños productores",temasExpuestos:"Toma de muestras de suelo y agua\nLectura del análisis\nAlmacenamiento y aplicación segura",productos:"Línea de fertilizantes NPK",materiales:"Folletos y bolsas para muestreo",impacto:"45 productores capacitados; 12 solicitaron análisis de suelo.",invitados:[{n:"Luis Paredes",i:"Agencia Agraria Lambayeque"}]});
-fill(load(KDC));return{ficha,edit}})();
+fill(load(KDC));FR.push(render);return{ficha,edit}})();
 
 /* ---------- INVESTIGACIÓN ---------- */
 const I=(()=>{const f=$("#fI"),live=$("#liveI"),anx=$("#anexos"),ubi=wireUbi(f);
@@ -929,38 +998,38 @@ function fill(o){o=o||{};f.reset();origI=null;iS.clear();iM.clear();iR.clear();i
   etable($("#tTrat"),o.trat?.cols?.length?o.trat.cols:TCOLS,o.trat?.rows||[],{ph:["T0","","",""]});
   etable($("#tChart"),["Tratamiento","Valor"],o.chart?.rows||[],{fixedCols:true,ph:["T0","0"]});
   ubi.set(o.departamento,o.provincia,o.distrito);
+  if(!f.elements.correoVerif.value)f.elements.correoVerif.value=savedMail();
   anx.innerHTML="";(o.anexos||[]).forEach(t=>addAnx(t));$("#resTablas").innerHTML="";(o.resTablas||[]).forEach(t=>addAnx(t,$("#resTablas")));render()}
 function chart(o){const rows=(o.chart?.rows||[]).map(r=>[r[0],parseFloat(String(r[1]||"").replace(",","."))]).filter(r=>r[0]&&!isNaN(r[1]));
   if(!rows.length)return"";const max=Math.max(...rows.map(r=>r[1]),0)||1,u=o.varUnidad?" "+o.varUnidad:"";
   return `<p class="cap">${esc(o.varNombre||"Variable evaluada")}${u?` (${esc(o.varUnidad)})`:""} por tratamiento</p><div class="bars" role="img" aria-label="${esc((o.varNombre||"Valores")+" por tratamiento")}">${rows.map(r=>`<div class="b"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="t"><i style="width:${Math.max(0,r[1]/max*100).toFixed(1)}%"></i></span><span class="v">${esc(r[1].toLocaleString("es-PE"))}${esc(u)}</span></div>`).join("")}</div>`}
 function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk"><h4>${n}. ${t}</h4>${inner}</div>`:"",txt=(n,t,v)=>blk(`${n}. ${t}`,v);
-  const meta=["Investigación / estudio",o.sucursal,o.estado,fmt(o.fechaInstalacion)].filter(Boolean).map(esc).join(" · ");
+  const meta=[o.codigo,o.regTipo==="INF"?"Informe técnico":"Investigación / estudio",o.sucursal,o.estado,fmt(o.fechaInstalacion)].filter(Boolean).map(esc).join(" · ");
+  const para=v=>v&&String(v).trim()?`<p>${esc(v)}</p>`:"",capP=(c,v)=>v&&String(v).trim()?`<p class="cap">${c}</p><p>${esc(v)}</p>`:"";
   const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),mu=mapUrl(o.latitud,o.longitud);
   const coords=o.latitud||o.longitud?esc([o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "))+(mu?` · <a href="${mu}" target="_blank" rel="noopener">Ver en mapa</a>`:""):"";
   const tbls=ts=>(ts||[]).map(t=>`${t.caption?`<p class="cap">${esc(t.caption)}</p>`:""}${htmlT(t)}`).join("");
   const body=kvRows([["Organizador",esc(o.organizador||"")],["Cliente / tercero",esc(o.cliente||"")],["Instalación",esc(fmt(o.fechaInstalacion))],["Conclusión",esc(fmt(o.fechaConclusion))]])
    +(o.tema||(o.temas||[]).length?`<div class="tags">${(o.tema?[o.tema]:o.temas).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:"")
-   +txt(1,"Introducción",o.introduccion)+txt(2,"Antecedentes y manejo agronómico",o.antecedentes)
-   +sec(3,"Materiales y métodos",kvRows([["Localidad",esc(o.localidad||"")],["Ubicación",esc(ub)],["Coordenadas",coords],["Altitud",o.altitud?esc(o.altitud)+" msnm":""],["Temperatura",esc(tempTxt(o))],["Cultivo",esc(o.cultivo||"")],["Suelo",esc(o.suelo||"")],["Diseño experimental",esc(o.diseno||"")]])+(im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:""))
-   +sec(4,"Tratamientos",o.trat?.rows?.length?htmlT(o.trat):"")
-   +sec(5,"Metodología",(o.metodologia?`<p>${esc(o.metodologia)}</p>`:"")+pics(im.met,"wide"))
-   +txt(6,"Factores en estudio",o.parametros)
-   +sec(7,"Resultados",(o.resultados?`<p>${esc(o.resultados)}</p>`:"")+chart(o)+tbls(o.resTablas)+pics(im.res,"wide")+(o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""))
-   +txt(8,"Conclusiones y recomendaciones",o.conclusiones)
-   +sec(9,"Anexos",tbls(o.anexos)+pics(im.anx,"wide"));
+   +sec(1,"Introducción, antecedentes y objetivos",para(o.introduccion)+capP("Antecedentes y manejo agronómico",o.antecedentes)+capP("Objetivos",o.objetivos))
+   +sec(2,"Materiales y métodos, tratamientos y metodología",kvRows([["Localidad",esc(o.localidad||"")],["Ubicación",esc(ub)],["Coordenadas",coords],["Altitud",o.altitud?esc(o.altitud)+" msnm":""],["Temperatura",esc(tempTxt(o))],["Cultivo",esc(o.cultivo||"")],["Suelo",esc(o.suelo||"")],["Diseño experimental",esc(o.diseno||"")]])+(im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:"")
+     +(o.trat?.rows?.length?`<p class="cap">Tratamientos</p>${htmlT(o.trat)}`:"")+capP("Metodología",o.metodologia)+pics(im.met,"wide")+capP("Factores en estudio",o.parametros))
+   +sec(3,"Resultados",(o.resultados?`<p>${esc(o.resultados)}</p>`:"")+chart(o)+tbls(o.resTablas)+pics(im.res,"wide")+(o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""))
+   +txt(4,"Conclusiones y recomendaciones",o.conclusiones)
+   +sec(5,"Anexos",tbls(o.anexos)+pics(im.anx,"wide"));
   return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||"Nuevo ensayo")}</h3>${o.autores?`<span class="au">${esc(o.autores)}</span>`:""}</div>
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
-function render(){const o=data();live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
 $("#addResT").onclick=()=>{const b=$("#resTablas");addAnx(undefined,b);b.lastChild.querySelector(".capin").focus();render()};
 /* ---- autocompletar estudio desde Word ---- */
 const wsI=(t,err)=>{const el=$("#wStatusI");el.textContent=t;el.classList.toggle("err",!!err)};
 const ESTI=["Planificado","Instalado / en curso","Concluido","Suspendido"],OFI=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TEI=TEMAS.map(t=>t[0]);
-const IF={tempMin:"temperatura mínima registrada DURANTE el ensayo en °C, solo el número (no valores ideales o de referencia)",tempMax:"temperatura máxima registrada durante el ensayo en °C, solo el número",tempProm:"temperatura promedio registrada durante el ensayo en °C, solo el número",tempNota:"observaciones sobre la temperatura durante el ensayo (ej.: altas temperaturas nocturnas)",latitud:"latitud tal como aparece (ej.: 9°28'33'' Sur)",longitud:"longitud tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en metros sobre el nivel del mar, solo el número",departamento:"departamento (región) del Perú donde está el ensayo",provincia:"provincia",distrito:"distrito",organizador:"organizador(es) o responsable del ensayo",sucursal:"sucursal u oficina, una de: "+OFI.join(", "),estado:"una de: "+ESTI.join(", "),cliente:"cliente o tercero donde se hizo el ensayo (fundo, cooperativa, empresa)",fechaInstalacion:"fecha de instalación AAAA-MM-DD",fechaConclusion:"fecha de conclusión AAAA-MM-DD",parametros:"factores en estudio o parámetros evaluados",tema:"tema principal del ensayo en una frase corta, tomada del documento (ej.: fuentes de nitrato de potasio foliar en la inducción floral de mango)",titulo:"título de la investigación",autores:"autor(es), separados por comas",introduccion:"introducción (punto 1)",antecedentes:"antecedentes y manejo agronómico (punto 2)",suelo:"tipo o textura de suelo (ej.: franco arenoso)",localidad:"localidad o lugar del ensayo",cultivo:"cultivo (y variedad si se indica)",diseno:"diseño experimental",metodologia:"metodología",resultados:"descripción de resultados en texto",discusion:"discusión",conclusiones:"conclusiones y recomendaciones",varNombre:"nombre de la variable principal evaluada para el gráfico (ej.: Rendimiento)",varUnidad:"unidad de esa variable (ej.: t/ha)",grafico:'lista de pares ["tratamiento", número] con el valor de esa variable por tratamiento, si el documento lo da',tablaTratamientos:"índice (desde 0) de la tabla del documento que describe los tratamientos, o -1"};
-const SEC={tema:["tema","tema del ensayo","tema de investigacion"],organizador:["organizador","organizadores","responsable"],cliente:["cliente / tercero","cliente","tercero"],fechaInstalacion:["fecha de instalacion","instalacion"],fechaConclusion:["fecha de conclusion","fecha de cosecha"],parametros:["factores en estudio","parametros evaluados","parametros","variables evaluadas"],sucursal:["sucursal","oficina"],estado:["estado"],titulo:["titulo","titulo de la investigacion"],autores:["autores","autor(es)","autor","elaborado por"],introduccion:["introduccion"],antecedentes:["antecedentes y manejo agronomico","antecedentes"],suelo:["suelo","tipo de suelo"],localidad:["localidad","ubicacion","lugar"],cultivo:["cultivo"],diseno:["diseno experimental","diseno"],metodologia:["metodologia","procedimiento"],resultados:["resultados"],discusion:["discusion"],conclusiones:["conclusiones y recomendaciones","conclusiones","recomendaciones"],_stop:["materiales y metodos","tratamientos","analisis de suelo","anexos","anexo","referencias","bibliografia","resumen"]};
+const IF={objetivos:"objetivo(s) del ensayo tal como aparecen en el documento",tempMin:"temperatura mínima registrada DURANTE el ensayo en °C, solo el número (no valores ideales o de referencia)",tempMax:"temperatura máxima registrada durante el ensayo en °C, solo el número",tempProm:"temperatura promedio registrada durante el ensayo en °C, solo el número",tempNota:"observaciones sobre la temperatura durante el ensayo (ej.: altas temperaturas nocturnas)",latitud:"latitud tal como aparece (ej.: 9°28'33'' Sur)",longitud:"longitud tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en metros sobre el nivel del mar, solo el número",departamento:"departamento (región) del Perú donde está el ensayo",provincia:"provincia",distrito:"distrito",organizador:"organizador(es) o responsable del ensayo",sucursal:"sucursal u oficina, una de: "+OFI.join(", "),estado:"una de: "+ESTI.join(", "),cliente:"cliente o tercero donde se hizo el ensayo (fundo, cooperativa, empresa)",fechaInstalacion:"fecha de instalación AAAA-MM-DD",fechaConclusion:"fecha de conclusión AAAA-MM-DD",parametros:"factores en estudio o parámetros evaluados",tema:"tema principal del ensayo en una frase corta, tomada del documento (ej.: fuentes de nitrato de potasio foliar en la inducción floral de mango)",titulo:"título de la investigación",autores:"autor(es), separados por comas",introduccion:"introducción (punto 1)",antecedentes:"antecedentes y manejo agronómico (punto 2)",suelo:"tipo o textura de suelo (ej.: franco arenoso)",localidad:"localidad o lugar del ensayo",cultivo:"cultivo (y variedad si se indica)",diseno:"diseño experimental",metodologia:"metodología",resultados:"descripción de resultados en texto",discusion:"discusión",conclusiones:"conclusiones y recomendaciones",varNombre:"nombre de la variable principal evaluada para el gráfico (ej.: Rendimiento)",varUnidad:"unidad de esa variable (ej.: t/ha)",grafico:'lista de pares ["tratamiento", número] con el valor de esa variable por tratamiento, si el documento lo da',tablaTratamientos:"índice (desde 0) de la tabla del documento que describe los tratamientos, o -1"};
+const SEC={tema:["tema","tema del ensayo","tema de investigacion"],organizador:["organizador","organizadores","responsable"],cliente:["cliente / tercero","cliente","tercero"],fechaInstalacion:["fecha de instalacion","instalacion"],fechaConclusion:["fecha de conclusion","fecha de cosecha"],parametros:["factores en estudio","parametros evaluados","parametros","variables evaluadas"],sucursal:["sucursal","oficina"],estado:["estado"],titulo:["titulo","titulo de la investigacion"],autores:["autores","autor(es)","autor","elaborado por"],introduccion:["introduccion"],objetivos:["objetivos","objetivo","objetivo general","objetivos del ensayo","objetivos del estudio"],antecedentes:["antecedentes y manejo agronomico","antecedentes"],suelo:["suelo","tipo de suelo"],localidad:["localidad","ubicacion","lugar"],cultivo:["cultivo"],diseno:["diseno experimental","diseno"],metodologia:["metodologia","procedimiento"],resultados:["resultados"],discusion:["discusion"],conclusiones:["conclusiones y recomendaciones","conclusiones","recomendaciones"],_stop:["materiales y metodos","tratamientos","analisis de suelo","anexos","anexo","referencias","bibliografia","resumen"]};
 const nrm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*|^\d+(\.\d+)*\s*/,"").replace(/\s+/g," ").trim();
 function bySections(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(l=>l&&!/^(figura|fig\.|cuadro|tabla|foto)\s*\d+[.:]/i.test(l)),o={},all=[];
   for(const [k,ls] of Object.entries(SEC))for(const l of ls)all.push([k,l]);all.sort((a,b)=>b[1].length-a[1].length);
@@ -1000,6 +1069,7 @@ async function fromWordI(file){if(busyI)return;busyI=true;$("#wordBtnI").disable
     {const c={...coordsFrom(text),...tempFrom(text)};for(const k of ["latitud","longitud","altitud","tempMin","tempMax","tempProm","tempNota"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.tema)o.tema=temaDe(o.titulo||"");
     let n=applyI(o,tables,tIdx);
+    if(/\binforme\b/i.test(text.slice(0,500))&&!/investigaci[oó]n/i.test(String(o.titulo||""))){f.elements.regTipo.value="INF";f.elements.regTipo.classList.add("auto");render()}
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.localidad.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
     if(blobs.length){const by=k=>blobs.filter(b=>b.sec===k);iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
     wsI(n?`Listo: se completaron ${n} campo(s)${tables.length?`, ${tables.length} tabla(s)`:""}${blobs.length?` y ${blobs.length} imagen(es), ubicadas según la sección donde aparecen en el documento`:""} — lectura por ${how}. Revisa lo marcado en amarillo.`:"No encontré secciones reconocibles. Completa el formulario a mano.",!n)}
@@ -1014,9 +1084,11 @@ f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{trat:"Ag
 async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled=true;toast("#toastI","Guardando…");
   try{const a=await upImgs(iS.get()),b=await upImgs(iR.get()),c=await upImgs(iA.get()),d=await upImgs(iM.get());const prev=compI.find(r=>r.id===editId);
     const original=await upOriginal(origI,prev?.original);
+    o.codigo=assignCode("i",o,prev);
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
-    try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("")
+    rememberMail(o.correoVerif);const mail=mailVerif("i",o,o.codigo);
+    try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec,mail});fill({});wsI("");if(mail)openMail(mail)
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
 clearBtn($("#clearI"),f,()=>{editId=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
@@ -1031,24 +1103,25 @@ $("#ejI").onclick=()=>fill({tempMin:"19",tempMax:"31",tempProm:"25",tempNota:"No
   chart:{cols:["Tratamiento","Valor"],rows:[["T0","5.2"],["T1","7.4"],["T2","8.9"],["T3","9.1"]]},
   discusion:"El aumento de T2 a T3 no compensa el mayor costo de fertilizante.",conclusiones:"Se recomienda la dosis media (T2) previa verificación con análisis de suelo.",
   anexos:[{caption:"Tabla A1. Costo de fertilizante por tratamiento",cols:["Tratamiento","Costo (S/ por ha)"],rows:[["T1","1 450"],["T2","2 100"],["T3","2 780"]]}]});
-fill(load(KDI));return{ficha,edit}})();
+fill(load(KDI));FR.push(render);return{ficha,edit}})();
 
 /* ---------- LISTADO Y REPORTES ---------- */
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n/]+|\s+y\s+/).map(x=>x.trim().replace(/^(ing|dr|dra|lic|mg|ms|m\.?\s?sc|ph\.?\s?d|blgo|blga)\.?\s+/i,"").trim()).filter(Boolean);
 const dd=d=>d?d.split("-").reverse().join("/"):"";
-const COLS=[["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"]];
+const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"]];
 let sortK="fecha",sortD=-1;
 function rows(){const out=[];
   for(const r of compC){const o=r.data||{},ex=[...split(o.expMolinos),...split(o.expOtros)].filter(x=>x!=="-");
     const tm=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     out.push({k:"c",id:r.id,rec:r,tipo:"Charla",fecha:o.fecha||"",fechaFin:"",titulo:o.titulo||"",organizador:o.organizadores||"",expList:ex,temaList:tm,
-      lugar:[o.local,o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),lugarKey:o.departamento||o.provincia||o.local||"",suc:o.oficina||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:"",coords:"",altitud:"",temp:"",asistentes:o.asistentes||""})}
+      lugar:[o.local,o.distrito,o.provincia,o.departamento].filter(Boolean).join(", "),lugarKey:o.departamento||o.provincia||o.local||"",suc:o.oficina||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:"",coords:[o.latitud,o.longitud].filter(Boolean).join(", "),altitud:o.altitud||"",temp:"",asistentes:o.asistentes||"",modalidad:o.tipo||""})}
   for(const r of compI){const o=r.data||{};
     out.push({k:"i",id:r.id,rec:r,tipo:"Investigación",fecha:o.fechaInstalacion||"",fechaFin:o.fechaConclusion||"",titulo:o.titulo||"",organizador:o.organizador||"",expList:split(o.autores),temaList:o.tema?[o.tema]:(o.temas||[]),
       lugar:[o.localidad,[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ")].filter(Boolean).join(" — "),lugarKey:o.departamento||(String(o.localidad||"").split(",").map(x=>x.trim()).filter(Boolean).pop())||"",suc:o.sucursal||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:o.parametros||"",coords:[o.latitud,o.longitud].filter(Boolean).join(", "),altitud:o.altitud||"",temp:tempTxt(o),asistentes:""})}
-  for(const x of out){x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");
-    x.hay=[x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha)].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
+  const cm=codeMap().map;
+  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");
+    x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha)].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
 const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"]};
 function options(all){for(const [id,[key,lbl]] of Object.entries(F)){const sel=$("#"+id),cur=sel.value,set=new Set();
@@ -1082,6 +1155,9 @@ $("#rOut").addEventListener("click",e=>{const d=e.target.closest("[data-dl]");if
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
 const aoa=list=>[COLS.map(c=>c[1]),...list.map(x=>COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"||k==="altitud"?(x[k]&&!isNaN(+x[k])?+x[k]:x[k]||""):x[k]))];
+$("#rRes").onclick=()=>{if(!cur.length){toast("#toastR","No hay registros para descargar.");return}
+  const parts=[...document.querySelectorAll("#rFilters select")].filter(x=>x.value&&x.id!=="rGroup").map(x=>x.value);
+  exportResumen($("#rRes"),cur.filter(x=>x.k==="c").map(x=>x.rec),cur.filter(x=>x.k==="i").map(x=>x.rec),parts.join(" ")+($("#rQ").value.trim()?" "+$("#rQ").value.trim():""))};
 $("#rCopy").onclick=()=>{const t=aoa(cur).map(r=>r.map(v=>String(v).replace(/[\t\n\r]+/g," ")).join("\t")).join("\n");
   navigator.clipboard?.writeText(t).then(()=>toast("#toastR","Tabla copiada. Pégala en Excel con Ctrl + V."),()=>toast("#toastR","No se pudo copiar."))};
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
