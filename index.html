@@ -1387,7 +1387,7 @@ fill(load(KDI));FR.push(render);return{ficha,edit}})();
 
 /* ---------- LISTADO Y REPORTES ---------- */
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n/]+|\s+y\s+/).map(x=>x.trim().replace(/^(ing|dr|dra|lic|mg|ms|m\.?\s?sc|ph\.?\s?d|blgo|blga)\.?\s+/i,"").trim()).filter(Boolean);
+const CANON=new Map(),SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n/]+|\s+y\s+/).map(x=>x.trim().replace(/^(ing|dr|dra|lic|mg|ms|m\.?\s?sc|ph\.?\s?d|blgo|blga)\.?\s+/i,"").trim()).filter(Boolean);
 const dd=d=>d?d.split("-").reverse().join("/"):"";
 const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"]];
 let sortK="fecha",sortD=-1;
@@ -1399,6 +1399,10 @@ function rows(){const out=[];
   for(const r of compI){const o=r.data||{};
     out.push({k:"i",id:r.id,rec:r,tipo:"Investigación",fecha:o.fechaInstalacion||"",fechaFin:o.fechaConclusion||"",titulo:o.titulo||"",organizador:o.organizador||"",expList:split(o.autores),temaList:o.tema?[o.tema]:(o.temas||[]),
       lugar:[o.localidad,[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ")].filter(Boolean).join(" — "),lugarKey:o.departamento||(String(o.localidad||"").split(",").map(x=>x.trim()).filter(Boolean).pop())||"",suc:o.sucursal||"",cultivo:o.cultivo||"",cliente:o.cliente||"",estado:o.estado||"",parametros:o.parametros||"",coords:[o.latitud,o.longitud].filter(Boolean).join(", "),altitud:o.altitud||"",temp:tempTxt(o),asistentes:""})}
+  /* el mismo expositor escrito con o sin tilde (Oscar / Óscar Muro) cuenta como una sola persona; se muestra con tilde */
+  {const cnt=new Map();for(const x of out)for(const n of x.expList){const k=nameKey(n);if(!k)continue;if(!cnt.has(k))cnt.set(k,new Map());const m=cnt.get(k);m.set(n,(m.get(n)||0)+1)}
+    const acc=t=>/[^\x00-\x7f]/.test(t)?1:0;CANON.clear();for(const [k,m] of cnt)CANON.set(k,[...m.entries()].sort((a,b)=>acc(b[0])-acc(a[0])||b[1]-a[1])[0][0]);
+    for(const x of out)x.expList=[...new Set(x.expList.map(n=>CANON.get(nameKey(n))||n))]}
   const cm=codeMap().map;
   for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");
     x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha)].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
