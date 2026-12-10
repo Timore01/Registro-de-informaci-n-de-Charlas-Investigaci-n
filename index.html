@@ -81,6 +81,8 @@ textarea{min-height:84px;resize:vertical}
 .codeOut{font:700 15px Archivo;letter-spacing:.02em}.multi{flex-basis:100%;border:1px dashed var(--green);border-radius:12px;padding:10px 12px;background:var(--field)}.multi p{margin:0 0 8px;font-size:14px}.multi .mch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .multi .mch button{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .multi .mch button.on{background:var(--green);color:#fff;border-color:var(--green)}.multi .mch button.ok{border-color:var(--green)}
+.multi .mch{flex-direction:column;flex-wrap:nowrap;align-items:stretch}.multi .mrow{display:flex;gap:6px;align-items:center;width:100%;min-width:0}.multi .mrow [data-k]{flex:1;min-width:0;text-align:left}
+.multi .mch button.dl1{flex:none;width:34px;height:30px;padding:0;display:grid;place-items:center;border-radius:8px;color:var(--green)}.multi .mch button.dl1:hover{background:var(--soft)}.multi .mch button.dl1 svg{width:16px;height:16px}
 .okbar{background:var(--soft);border:1px solid var(--green);border-radius:12px;padding:12px 14px;margin-bottom:12px}.okbar b{font:700 16px Archivo}
 .code{display:inline-block;font:700 12px Archivo;background:var(--soft);color:var(--green);border-radius:6px;padding:1px 6px;margin-right:6px}
 .wbt{flex:1 1 100%}.wbh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.wbh .btn{flex:none;background:var(--field)}.btn.danger{color:var(--err);border-color:currentColor}.btn.danger.sure{background:var(--err);color:#fff}
@@ -874,12 +876,16 @@ function multiDoc(kind,bar,{apply,clear,title}){let Q=null;
   const nm=(k)=>`${Q.base} - informe ${k+1} de ${Q.parts.length}.docx`;
   const draw=()=>{if(!Q){bar.hidden=true;bar.innerHTML="";return}bar.hidden=false;const n=Q.parts.length,left=n-Q.done.size;
     bar.innerHTML=`<p><b>Este documento tiene ${n} informes.</b> Cada uno se guarda como un registro aparte, con su propio código y su propio documento Word. ${left?`Estás viendo el informe ${Q.i+1} de ${n}; al guardarlo se carga el siguiente.`:"Ya se guardaron todos."}</p>
-      <div class="mch">${Q.parts.map((p,k)=>`<button type="button" data-k="${k}" class="${k===Q.i?"on":""} ${Q.done.has(k)?"ok":""}" title="${esc(p.title)}">${Q.done.has(k)?"✓ ":""}${k+1}. ${esc(p.title.slice(0,60))}</button>`).join("")}</div>
-      <button type="button" class="btn" data-dl>Descargar los ${n} informes por separado (Word)</button>`};
+      <div class="mch">${Q.parts.map((p,k)=>`<div class="mrow"><button type="button" data-k="${k}" class="${k===Q.i?"on":""} ${Q.done.has(k)?"ok":""}" title="${esc(p.title)}">${Q.done.has(k)?"✓ ":""}${k+1}. ${esc(p.title.slice(0,80))}</button><button type="button" class="dl1" data-d="${k}" title="Descargar el informe ${k+1} en Word" aria-label="Descargar el informe ${k+1} en Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button></div>`).join("")}</div>
+      <button type="button" class="btn" data-dl>Descargar los ${n} informes (ZIP con un Word por informe)</button>`};
   const fileOf=async k=>{if(!Q.files[k]){const b=await partDocx(Q.parts[k]);Q.files[k]=new File([b],nm(k),{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}return Q.files[k]};
   const load=async k=>{Q.i=k;clear();draw();await apply(Q.parts[k])};
   bar.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!Q)return;
-    if(b.hasAttribute("data-dl")){b.disabled=true;b.textContent="Preparando…";try{for(let k=0;k<Q.parts.length;k++){const fl=await fileOf(k);await saveBlob(fl.name,fl)}}finally{draw()}return}
+    if(b.dataset.d!=null){b.disabled=true;try{const fl=await fileOf(+b.dataset.d);await saveBlob(fl.name,fl)}finally{b.disabled=false}return}
+    if(b.hasAttribute("data-dl")){b.disabled=true;b.textContent="Preparando el ZIP…";try{if(!window.JSZip)await loadScript(JSZIP);const z=new JSZip();
+        for(let k=0;k<Q.parts.length;k++){const fl=await fileOf(k);z.file(fl.name,fl)}
+        await saveBlob(`${Q.base} - ${Q.parts.length} informes.zip`,await z.generateAsync({type:"blob",mimeType:"application/zip"}))}
+      catch(_){b.textContent="No se pudo crear el ZIP. Inténtalo de nuevo.";return}finally{if(Q)setTimeout(draw,b.textContent.startsWith("No")?3000:0)}return}
     if(b.dataset.k!=null)await load(+b.dataset.k)});
   return{start(file,rd){const ps=splitReports(kind,rd);if(ps.length<2){Q=null;draw();return rd}
       Q={base:file.name.replace(/\.[^.]+$/,""),parts:ps,i:0,done:new Set(),files:[]};
