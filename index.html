@@ -897,7 +897,7 @@ function splitReports(kind,rd){const L=rd.text.split("\n"),N=L.map(nnL),an=[];N.
   const first=L.findIndex(l=>l.trim()),HN=/^(\d+)\.(\d+)\.?\s+\S/,h0=first>=0&&kind==="c"?L[first].trim().match(HN):null;
   if(h0)L.forEach((l,i)=>{const m=l.trim().match(HN);if(i>first&&m&&m[1]===h0[1]&&!/^[^:]{1,45}:/.test(l.trim()))st.add(i)});
   /* 3) la primera etiqueta del documento (ej.: «Fecha:») cuando se repite; vale también «Fecha programada:», «Nueva fecha:»… */
-  const fk=N.findIndex(l=>key(l)),same=(a,b)=>a===b||(/fecha/.test(a)&&/fecha/.test(b));
+  const fk=N.findIndex(l=>key(l)),DF=/^fecha( (programada|del evento|de la charla|de realizacion|de ejecucion))?$/,same=(a,b)=>a===b||(DF.test(a)&&DF.test(b));
   if(fk>=0){const k0=key(N[fk]);for(let i=fk+1;i<N.length;i++)if(key(N[i])&&same(key(N[i]),k0)){const pv=near(i);if(i-pv>3)st.add(back(i,pv))}}
   /* 4) títulos (estilo Título o párrafo en negrita, o que dicen «reprogramada/cancelada») seguidos de datos con etiqueta */
   const H=new Set(rd.heads||[]),firstKeys=new Set(N.slice(0,Math.min(N.length,12)).map(key).filter(Boolean));
@@ -1079,7 +1079,13 @@ const LABELS={motivo:["motivo del cambio","motivo de la reprogramacion","motivo 
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^\s*\d{1,2}\s*[.)\-–]\s*/,"").replace(/\s+/g," ").trim();
 function byLabels(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),o={},all=[];
   for(const [k,ls] of Object.entries(LABELS))for(const l of ls)all.push([k,norm(l)]);all.sort((a,b)=>b[1].length-a[1].length);
-  const head=line=>{const n=norm(line);for(const [k,l] of all){if(n===l||n===l+":"||n.startsWith(l+":")||n.startsWith(l+" :"))return[k,line.slice(line.indexOf(":")+1).trim()]}return null};
+  const head=line=>{const n=norm(line);for(const [k,l] of all){if(n===l||n===l+":"||n.startsWith(l+":")||n.startsWith(l+" :"))return[k,line.slice(line.indexOf(":")+1).trim()]}
+    /* etiquetas abiertas: «Motivo de suspensión:», «Causa de la postergación:», «Fecha de reprogramación:», «Nueva fecha prevista:»… */
+    const m=n.match(/^([^:]{3,60}):/);if(m){const lb=m[1].trim(),v=line.slice(line.indexOf(":")+1).trim();
+      if(/^(motivo|motivos|razon|razones|causa|causas|justificacion)\b/.test(lb))return["motivo",v];
+      if(/^(nueva fecha|fecha (de )?reprogramacion|fecha reprogramada|reprogramad[oa] (para|al))\b/.test(lb))return["nuevaFecha",v];
+      if(/^(solicitado|decidido|pedido|coordinado) por\b/.test(lb))return["solicitante",v]}
+    return null};
   for(let i=0;i<lines.length;i++){const h=head(lines[i]);if(!h||o[h[0]])continue;let v=lines[i].includes(":")?h[1]:"";
     if(!v){const acc=[];for(let j=i+1;j<lines.length&&!head(lines[j])&&acc.length<12;j++)acc.push(lines[j]);v=acc.join("\n")}
     if(v)o[h[0]]=v}
@@ -1162,6 +1168,7 @@ async function applyC(rd){{
         if(es==="Reprogramada"&&!o.nuevaFecha){const nt=reprogNota(text).match(/(\d{2})\/(\d{2})\/(\d{4})/);if(nt)o.nuevaFecha=`${nt[3]}-${nt[2]}-${nt[1]}`}
         if(!o.motivo){const src=[lab0,...String(text).split("\n").filter(l=>/reprogram|posterg|aplaz|cancel|suspend/i.test(l))].filter(Boolean).join(" ");
           const mm=src.match(/\b(?:por|debido a|a causa de|por motivo de|ya que|porque)\s+([^.;\n]{4,160})/i);if(mm)o.motivo=mm[1].replace(/^(el|la|los|las)\s+/i,m=>m).trim().replace(/^./,c=>c.toUpperCase())}}
+        if(o.motivo)o.motivo=String(o.motivo).trim().replace(/^./,c=>c.toUpperCase())}
       else{delete o.motivo;delete o.nuevaFecha;delete o.solicitante}}
     {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.cultivo){const c=cultivosDe([o.titulo,o.evento,o.objetivo,o.temasExpuestos,o.productos].filter(Boolean).join(" ")||text);if(c.length)o.cultivo=c.join(", ")}
