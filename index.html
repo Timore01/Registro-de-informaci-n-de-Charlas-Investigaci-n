@@ -86,6 +86,7 @@ textarea{min-height:84px;resize:vertical}
 [hidden]{display:none!important}
 .reprog{border-color:var(--gold,#e9c46a);background:color-mix(in srgb,var(--gold,#e9c46a) 10%,var(--card))}.rpbar{grid-column:1/-1;margin:0;font-size:14px}
 .rt td.selc,.rt th.selc{width:38px;text-align:center}.rt td.selc input{width:18px;height:18px;cursor:pointer;accent-color:var(--err)}
+.pt{width:100%;border-collapse:collapse;font-size:14px}.pt th{text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}.pt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.pt td:first-child{font-weight:600;white-space:nowrap}.pt select,.pt input{width:100%}
 .okbar{background:var(--soft);border:1px solid var(--green);border-radius:12px;padding:12px 14px;margin-bottom:12px}.okbar b{font:700 16px Archivo}
 .code{display:inline-block;font:700 12px Archivo;background:var(--soft);color:var(--green);border-radius:6px;padding:1px 6px;margin-right:6px}
 .wbt{flex:1 1 100%}.wbh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.wbh .btn{flex:none;background:var(--field)}.btn.danger{color:var(--err);border-color:currentColor}.btn.danger.sure{background:var(--err);color:#fff}
@@ -208,6 +209,8 @@ dialog::backdrop{background:#0f2b19aa}
         <div id="guests" style="display:grid;gap:8px"></div>
         <button class="add" type="button" id="addGuest">+ Añadir otro invitado</button>
         <p class="help">Indica al menos un expositor de Molinos o invitado.</p></div>
+      <div class="lbl full" id="partC" hidden><span>Participación de cada expositor</span>
+        <p class="help">Aparece porque hay más de un expositor: indica quién fue el principal y qué tema o parte expuso cada uno.</p><div class="tw" id="tPartC"></div></div>
     </fieldset>
     <fieldset><legend><div class="sec"><i>4</i><h2>Temas</h2></div></legend>
       <div class="lbl full" data-group="temas"><span class="req">Tema(s)</span>
@@ -296,6 +299,8 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"></label>
       <label class="full"><span class="req">Título de la investigación</span><input name="titulo"></label>
       <label class="full"><span class="req">Autor(es)</span><input name="autores" placeholder="Separar con comas"></label>
+      <div class="lbl full" id="partI" hidden><span>Participación de cada autor</span>
+        <p class="help">Aparece porque hay más de un autor: indica quién fue el autor principal y qué parte del trabajo hizo cada uno.</p><div class="tw" id="tPartI"></div></div>
       <label><span>Organizador(es) / responsable</span><input name="organizador"></label>
       <label><span>Sucursal / oficina</span><select name="sucursal"><option value="">Seleccionar</option><option>Arequipa</option><option>Chiclayo</option><option>Lima</option><option>Piura</option><option>Tarapoto</option><option>Trujillo</option></select></label>
       <label><span>Estado</span><select name="estado"><option value="">Seleccionar</option><option>Planificado</option><option>Instalado / en curso</option><option>Concluido</option><option>Suspendido</option></select></label>
@@ -657,6 +662,7 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
     const tmw=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     lab("1. Título del evento",o.titulo);lab("2. Organizador",o.organizadores);
     lab("3. Expositores",[[o.expMolinos,o.expOtros].filter(Boolean).join(", "),(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ")].filter(Boolean).join(" — Invitados: "));
+    if(o.participacion?.rows?.length>1){ch.push(para("Participación de cada expositor",{run:{bold:true}}));tbl(o.participacion)}
     lab("4. Temas",[tmw.length?"Clasificación: "+tmw.join(", ")+".":"",o.cultivo?"Cultivo(s): "+o.cultivo+".":"",o.temasExpuestos||""].filter(Boolean).join("\n"));
     lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
     if(!rpm){lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
@@ -669,6 +675,7 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
     ch.push(new D.Paragraph({text:o.titulo||"Informe de investigación",heading:D.HeadingLevel.HEADING_1,spacing:{after:160}}));
     if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
     if(o.autores)ch.push(para(o.autores,{run:{italics:true}}));
+    if(o.participacion?.rows?.length>1){ch.push(para("Participación de cada autor",{run:{bold:true}}));tbl(o.participacion)}
     const meta=[o.tema?"Tema: "+o.tema:"",o.organizador?"Responsable: "+o.organizador:"",o.sucursal?"Sucursal: "+o.sucursal:"",o.estado?"Estado: "+o.estado:"",o.cliente?"Cliente: "+o.cliente:"",o.fechaInstalacion?"Instalación: "+dd(o.fechaInstalacion):"",o.fechaConclusion?"Conclusión: "+dd(o.fechaConclusion):""].filter(Boolean);
     if(meta.length)ch.push(para(meta.join(" · "),{run:{size:18,color:"555555"}}));
     h("1. Introducción, antecedentes y objetivos");txt(o.introduccion);
@@ -895,6 +902,13 @@ function splitExpos(raw,allInv){const t=String(raw||"").replace(/\s+/g," ").trim
     const name=(m?m[1]:p).trim(),inst=(m?(m[2]||m[3]||""):"").trim().replace(/^(la\s+)?empresa\s+/i,"").replace(/^(la|el)\s+(?=[A-ZÁÉÍÓÚÑ])/,"");if(!name)continue;
     if(!allInv&&(!inst||/molinos/i.test(inst)))mol.push(name);else inv.push({n:name,i:inst})}
   return{mol,inv}}
+/* ---------- participación cuando hay 2 o más expositores / autores ---------- */
+const nameKey=n=>nE(n).replace(/\b(ing|dr|dra|lic|mg|msc|m\.sc|ph\.d|phd|blgo|sr|sra|tec)\.?\s*/g,"").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+function namesOf(...lists){const out=[],seen=new Set();for(const l of lists)for(const n of (Array.isArray(l)?l:(()=>{const r=splitExpos(l,false);return[...r.mol,...r.inv.map(g=>g.n)]})())){const k=nameKey(n);if(n&&k&&!seen.has(k)){seen.add(k);out.push(n.trim())}}return out}
+function partTable(host,names,prev,roles,third){const by=new Map((prev?.rows||[]).map(r=>[nameKey(r[0]),r]));
+  host.innerHTML=`<table class="pt"><thead><tr><th>${roles[0]==="Autor principal"?"Autor":"Expositor"}</th><th>Rol</th><th>${esc(third)}</th></tr></thead><tbody>${names.map((n,i)=>{const r=by.get(nameKey(n))||[];const rol=r[1]||(i===0?roles[0]:roles[1]);
+    return`<tr><td data-n="${esc(n)}">${esc(n)}</td><td><select>${roles.map(o=>`<option${o===rol?" selected":""}>${esc(o)}</option>`).join("")}</select></td><td><input value="${esc(r[2]||"")}" placeholder="${roles[0]==="Autor principal"?"Ej.: diseño del ensayo, análisis de suelos":"Ej.: nutrición del cultivo, manejo de plagas"}"></td></tr>`}).join("")}</tbody></table>`}
+const readPart=(host,third)=>({cols:[host.querySelector("th")?.textContent||"Expositor","Rol",third],rows:[...host.querySelectorAll("tbody tr")].map(tr=>[tr.querySelector("td").dataset.n,tr.querySelector("select").value,tr.querySelector("input").value.trim()])});
 /* ---------- varios informes en un mismo documento ----------
    Se reconoce un informe nuevo cuando vuelve a aparecer «Título del evento» (charlas) o «Introducción» (estudios);
    el encabezado y los datos generales que están justo antes pasan al informe nuevo. */
@@ -1042,6 +1056,7 @@ function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))
   o.invitados=[...guests.children].map(g=>({n:g.querySelector('[data-g=n]').value.trim(),i:g.querySelector('[data-g=i]').value.trim()})).filter(g=>g.n);
   let mw="";try{mw=MC.active()?MC.cur().fname:""}catch(_){}o.word=mw||$("#word").files[0]?.name||"";
   if(o.sorteo==="Sí"){const t=readT($("#tPremios"));if(t.rows.length)o.premios=t}
+  if(!$("#partC").hidden&&$("#tPartC").querySelector("tbody"))o.participacion=readPart($("#tPartC"),"Tema o parte que expuso");
   if(RPM(o)){for(const k of ["asistentes","perfil","productos","preguntas","impacto","comentarios","materiales","premios"])delete o[k];o.sorteo="No";if(RPM(o)==="x"){delete o.nuevaFecha;delete o.nuevoLugar}}
   else for(const k of ["motivo","nuevaFecha","nuevoLugar","solicitante","obsReprog"])delete o[k];
   return o}
@@ -1054,7 +1069,7 @@ function setCultivos(v,mark){const parts=String(v||"").split(/\s*(?:,|;|\/|\s+y\
   for(const p of parts){const m=cultivosDe(p);if(m.length)m.forEach(x=>on.add(x));else otros.push(p)}
   f.querySelectorAll("[name=cultivos]").forEach(c=>c.checked=on.has(c.value));f.elements.otroCultivo.value=otros.join(", ");
   if(mark&&(on.size||otros.length)){f.querySelector('[data-group="cultivos"]').classList.add("auto");if(otros.length)f.elements.otroCultivo.classList.add("auto")}}
-function fill(o){f.reset();fotos.clear();guests.innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
+function fill(o){f.reset();fotos.clear();guests.innerHTML="";partPrevC=o?.participacion||null;partKeyC="";$("#tPartC").innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
     if(k==="temas")f.querySelectorAll('[name=temas]').forEach(c=>c.checked=v.includes(c.value));
     else if(k==="sorteo")f.sorteo.checked=v==="Sí";else if(f.elements[k]&&typeof v==="string"&&f.elements[k].type!=="file")f.elements[k].value=v}
   ubi.set(o?.departamento,o?.provincia,o?.distrito);setPremios(o?.premios?.rows);toggleSorteo();
@@ -1067,6 +1082,7 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
    +(RPM(o)?`<div class="blk"><h4>${RPM(o)==="x"?"Cancelación":"Reprogramación"}</h4>${kvRows([[RPM(o)==="x"?"Motivo de la cancelación":"Motivo del cambio",esc(o.motivo||"")],["Nueva fecha",esc(fmt(o.nuevaFecha))],["Nuevo lugar u hora",esc(o.nuevoLugar||"")],["Pedido o decidido por",esc(o.solicitante||"")],["Observaciones",esc(o.obsReprog||"")]])||`<p class="note">Falta indicar el motivo.</p>`}</div>`:"")
    +n(1,"Título del evento",o.titulo)+n(2,"Organizador",o.organizadores)
    +n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))
+   +(o.participacion?.rows?.length>1?`<div class="blk"><h4>Participación de cada expositor</h4>${htmlT(o.participacion)}</div>`:"")
    +n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.cultivo?"Cultivo(s): "+o.cultivo:"",o.temasExpuestos||""].filter(Boolean).join("\n"))
    +n(5,"Sitio",[o.local,ub,o.latitud||o.longitud?"Coordenadas: "+[o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "):"",o.altitud?"Altitud: "+o.altitud+" msnm":""].filter(Boolean).join("\n"))
    +(mapUrl(o.latitud,o.longitud)?`<p class="note" style="margin-top:-6px"><a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver el sitio en el mapa</a></p>`:"")+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
@@ -1085,7 +1101,11 @@ function setModo(){const m=RPM({estado:f.elements.estado.value});$("#fsReprog").
   f.querySelectorAll(".rpN").forEach(x=>x.hidden=m!=="r");$("#fechaLab").textContent=m?"Fecha programada":"Fecha de la charla";
   $("#rpHelp").textContent=m==="r"?"La charla no se realizó en la fecha prevista. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo del cambio; los puntos de resultados se ocultan.":m==="x"?"La charla no se realizó. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo de la cancelación.":""}
 function missing(o){if(RPM(o))return REQ_RP.filter(k=>!o[k]);const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
-function render(){const o=data();
+let partPrevC=null,partKeyC="";
+function syncPartC(){const names=namesOf(f.elements.expMolinos.value,f.elements.expOtros.value,[...guests.querySelectorAll("[data-g=n]")].map(i=>i.value.trim()).filter(Boolean)),box=$("#partC");
+  if(names.length<2){box.hidden=true;partKeyC="";return}box.hidden=false;const key=names.map(nameKey).join("|");
+  if(key!==partKeyC){const prev=$("#tPartC").querySelector("tbody")?readPart($("#tPartC"),"Tema o parte que expuso"):partPrevC;partTable($("#tPartC"),names,prev||partPrevC,["Principal","Co-expositor","Apoyo"],"Tema o parte que expuso");partKeyC=key}}
+function render(){syncPartC();const o=data();
   {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
   {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
   {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
@@ -1237,8 +1257,13 @@ const readTabs=box=>[...box.children].map(d=>({caption:d.querySelector(".capin")
 function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))o[k]=k==="temas"?fd.getAll(k):String(fd.get(k)).trim();o.temas=o.temas||[];
   o.trat=readT($("#tTrat"));o.chart=readT($("#tChart"));
   o.anexos=readTabs(anx);o.resTablas=readTabs($("#resTablas"));
+  if(!$("#partI").hidden&&$("#tPartI").querySelector("tbody"))o.participacion=readPart($("#tPartI"),"Aporte al trabajo");
   return o}
-function fill(o){o=o||{};f.reset();origI=null;iS.clear();iM.clear();iR.clear();iA.clear();for(const [k,v] of Object.entries(o))if(f.elements[k]&&typeof v==="string")f.elements[k].value=v;f.querySelectorAll("[name=temas]").forEach(c=>c.checked=(o.temas||[]).includes(c.value));
+let partPrevI=null,partKeyI="";
+function syncPartI(){const names=namesOf(f.elements.autores.value),box=$("#partI");
+  if(names.length<2){box.hidden=true;partKeyI="";return}box.hidden=false;const key=names.map(nameKey).join("|");
+  if(key!==partKeyI){const prev=$("#tPartI").querySelector("tbody")?readPart($("#tPartI"),"Aporte al trabajo"):partPrevI;partTable($("#tPartI"),names,prev||partPrevI,["Autor principal","Coautor","Colaborador"],"Aporte al trabajo");partKeyI=key}}
+function fill(o){o=o||{};f.reset();origI=null;partPrevI=o.participacion||null;partKeyI="";$("#tPartI").innerHTML="";iS.clear();iM.clear();iR.clear();iA.clear();for(const [k,v] of Object.entries(o))if(f.elements[k]&&typeof v==="string")f.elements[k].value=v;f.querySelectorAll("[name=temas]").forEach(c=>c.checked=(o.temas||[]).includes(c.value));
   etable($("#tTrat"),o.trat?.cols?.length?o.trat.cols:TCOLS,o.trat?.rows||[],{ph:["T0","","",""]});
   etable($("#tChart"),["Tratamiento","Valor"],o.chart?.rows||[],{fixedCols:true,ph:["T0","0"]});
   ubi.set(o.departamento,o.provincia,o.distrito);
@@ -1255,6 +1280,7 @@ function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk
   const body=kvRows([["Organizador",esc(o.organizador||"")],["Cliente / tercero",esc(o.cliente||"")],["Instalación",esc(fmt(o.fechaInstalacion))],["Conclusión",esc(fmt(o.fechaConclusion))]])
    +(o.tema||(o.temas||[]).length?`<div class="tags">${(o.tema?[o.tema]:o.temas).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:"")
    +sec(1,"Introducción, antecedentes y objetivos",para(o.introduccion)+capP("Antecedentes y manejo agronómico",o.antecedentes)+capP("Objetivos",o.objetivos))
+   +(o.participacion?.rows?.length>1?`<div class="blk"><h4>Participación de cada autor</h4>${htmlT(o.participacion)}</div>`:"")
    +sec(2,"Materiales y métodos, tratamientos y metodología",kvRows([["Localidad",esc(o.localidad||"")],["Ubicación",esc(ub)],["Coordenadas",coords],["Altitud",o.altitud?esc(o.altitud)+" msnm":""],["Temperatura",esc(tempTxt(o))],["Cultivo",esc(o.cultivo||"")],["Suelo",esc(o.suelo||"")],["Diseño experimental",esc(o.diseno||"")]])+(im.suelo?.length?`<p class="cap">Análisis de suelo</p>${pics(im.suelo,"wide")}`:"")
      +(o.trat?.rows?.length?`<p class="cap">Tratamientos</p>${htmlT(o.trat)}`:"")+capP("Metodología",o.metodologia)+pics(im.met,"wide")+capP("Factores en estudio",o.parametros))
    +sec(3,"Resultados",(o.resultados?`<p>${esc(o.resultados)}</p>`:"")+chart(o)+tbls(o.resTablas)+pics(im.res,"wide")+(o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""))
@@ -1264,7 +1290,7 @@ function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
-function render(){const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){syncPartI();const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
 $("#addResT").onclick=()=>{const b=$("#resTablas");addAnx(undefined,b);b.lastChild.querySelector(".capin").focus();render()};
