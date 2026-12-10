@@ -1167,7 +1167,7 @@ async function applyC(rd){{
         if(o.nuevaFecha&&!/^\d{4}-\d{2}-\d{2}$/.test(o.nuevaFecha))o.nuevaFecha=parseFecha(o.nuevaFecha)||"";
         if(es==="Reprogramada"&&!o.nuevaFecha){const nt=reprogNota(text).match(/(\d{2})\/(\d{2})\/(\d{4})/);if(nt)o.nuevaFecha=`${nt[3]}-${nt[2]}-${nt[1]}`}
         if(!o.motivo){const src=[lab0,...String(text).split("\n").filter(l=>/reprogram|posterg|aplaz|cancel|suspend/i.test(l))].filter(Boolean).join(" ");
-          const mm=src.match(/\b(?:por|debido a|a causa de|por motivo de|ya que|porque)\s+([^.;\n]{4,160})/i);if(mm)o.motivo=mm[1].replace(/^(el|la|los|las)\s+/i,m=>m).trim().replace(/^./,c=>c.toUpperCase())}}
+          const mm=src.match(/\b(?:por|debido a|a causa de|por motivo de|ya que|porque)\s+([^.;\n]{4,160})/i);if(mm)o.motivo=mm[1].replace(/^(el|la|los|las)\s+/i,m=>m).trim().replace(/^./,c=>c.toUpperCase())}
         if(o.motivo)o.motivo=String(o.motivo).trim().replace(/^./,c=>c.toUpperCase())}
       else{delete o.motivo;delete o.nuevaFecha;delete o.solicitante}}
     {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
