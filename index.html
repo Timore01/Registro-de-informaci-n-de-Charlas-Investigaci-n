@@ -166,8 +166,8 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejC">Cargar ejemplo</button>
   </div>
   <form id="fC" novalidate autocomplete="off">
-    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el informe en Word o PDF?</h2><button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
-      <button class="btn pri" type="button" id="wordBtn">Subir informe (Word o PDF)</button><input type="file" id="word" accept=".docx,.pdf" hidden><div id="wStatus" class="wst" role="status"></div></div>
+    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el informe en Word, PDF o texto?</h2><button class="btn danger" type="button" id="clearC" title="Vacía todas las celdas, fotos y el documento subido">Borrar todo</button></div><p>Súbelo (Word .docx, PDF, OpenDocument .odt, texto enriquecido .rtf o texto .txt; máx. 15 MB) y el formulario se completa solo. Queda adjunto como respaldo; revisa los campos marcados antes de guardar.</p></div>
+      <button class="btn pri" type="button" id="wordBtn">Subir informe</button><input type="file" id="word" accept=".docx,.pdf,.odt,.rtf,.txt,.md,.html,.htm" hidden><div id="wStatus" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label><span>Tipo de registro</span><select name="regTipo"><option value="CT">CT · Charla técnica</option><option value="CH">CH · Charla / capacitación a agricultores</option></select></label>
       <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"><span class="help" id="codeHintC">La letra indica la modalidad: P presencial, C en campo, V virtual, M magistral.</span></label>
@@ -274,8 +274,8 @@ dialog::backdrop{background:#0f2b19aa}
     <button class="btn" type="button" id="ejI">Cargar ejemplo</button>
   </div>
   <form id="fI" novalidate autocomplete="off">
-    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el estudio en Word o PDF?</h2><button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button></div><p>Súbelo (.docx o .pdf, máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
-      <button class="btn pri" type="button" id="wordBtnI">Subir estudio (Word o PDF)</button><input type="file" id="wordI" accept=".docx,.pdf" hidden><div id="wStatusI" class="wst" role="status"></div></div>
+    <div class="wordbox"><div class="wbt"><div class="wbh"><h2>¿Ya tienes el estudio en Word, PDF o texto?</h2><button class="btn danger" type="button" id="clearI" title="Vacía todas las celdas, imágenes, tablas y el documento subido">Borrar todo</button></div><p>Súbelo (Word .docx, PDF, OpenDocument .odt, texto enriquecido .rtf o texto .txt; máx. 15 MB) y se completan las secciones, las tablas y las imágenes. Revisa los campos marcados antes de guardar.</p></div>
+      <button class="btn pri" type="button" id="wordBtnI">Subir estudio</button><input type="file" id="wordI" accept=".docx,.pdf,.odt,.rtf,.txt,.md,.html,.htm" hidden><div id="wStatusI" class="wst" role="status"></div></div>
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label><span>Tipo de registro</span><select name="regTipo"><option value="INV">INV · Investigación / ensayo</option><option value="INF">INF · Informe técnico</option></select></label>
       <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"></label>
@@ -687,6 +687,10 @@ async function showComp(){dlgMode="comp";const ps=await names([...compC,...compI
 /* ---------- lector de Word compartido ---------- */
 async function readDocx(file){const buf=await file.arrayBuffer(),pics=[];
   const {value:html}=await mammoth.convertToHtml({arrayBuffer:buf},{convertImage:mammoth.images.imgElement(img=>img.read("base64").then(b=>{if(!/image\/(jpeg|png|webp)/.test(img.contentType))return{src:"img:-1"};pics.push({type:img.contentType,b});return{src:"img:"+(pics.length-1)}}))});
+  return fromHtml(html,pics)}
+/* html (p, h1–h6, li, table, img src="img:N") → texto, tablas e imágenes ubicadas por sección.
+   Lo usan Word, OpenDocument, RTF, HTML y texto plano */
+function fromHtml(html,pics){
   const doc=new DOMParser().parseFromString(html,"text/html");
   /* sección de cada imagen y su pie de figura, según el título anterior */
   let secNow="res",lastImg=null;const secOf=t=>{const n=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*/,"").trim();
@@ -753,11 +757,79 @@ async function readPdf(file){await loadPdfjs();
   }
   blobs.forEach((b,i)=>{b.name=b._info.cap||`imagen-${i+1}`});
   return{text:allP.join("\n"),tables:[],blobs,pdf:true}}
+/* ---------- otros formatos de texto ---------- */
+const escH=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+/* texto plano: tablas con | o tabulaciones se convierten en tablas */
+function txtToHtml(t){const L=String(t).replace(/\r\n?/g,"\n").split("\n"),out=[];let i=0;
+  const isPipe=l=>/^\s*\|.*\|\s*$/.test(l),isTab=l=>(l.match(/\t/g)||[]).length>=1&&l.split("\t").filter(x=>x.trim()).length>=2,cells=(l,pipe)=>pipe?l.trim().replace(/^\||\|$/g,"").split("|").map(x=>x.trim()):l.split("\t").map(x=>x.trim());
+  while(i<L.length){const l=L[i];
+    for(const [test,pipe] of [[isPipe,true],[isTab,false]]){if(test(l)&&i+1<L.length&&test(L[i+1])){const rows=[];while(i<L.length&&test(L[i])){if(!(pipe&&/^\s*\|?\s*:?-{2,}/.test(L[i])))rows.push(cells(L[i],pipe));i++}
+        out.push("<table>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${escH(c)}</td>`).join("")+"</tr>").join("")+"</table>");break}}
+    if(i<L.length&&L[i]===l){const x=l.trim().replace(/^#{1,6}\s+/,"").replace(/^[-*•]\s+/,"• ").replace(/\*\*(.+?)\*\*/g,"$1");if(x)out.push(`<p>${escH(x)}</p>`);i++}}
+  return out.join("")}
+async function readTxt(file){const buf=new Uint8Array(await file.arrayBuffer());let t=new TextDecoder("utf-8").decode(buf);
+  if((t.match(/\uFFFD/g)||[]).length>2)t=new TextDecoder("windows-1252").decode(buf);
+  return fromHtml(txtToHtml(t.replace(/^\uFEFF/,"")),[])}
+async function readHtml(file){const t=await file.text(),d=new DOMParser().parseFromString(t,"text/html");d.querySelectorAll("script,style,img").forEach(e=>e.remove());
+  d.querySelectorAll("div,section,article").forEach(e=>{if(!e.querySelector("p,h1,h2,h3,h4,h5,h6,li,table")){const p=d.createElement("p");p.textContent=e.textContent;e.replaceWith(p)}});return fromHtml(d.body.innerHTML,[])}
+/* RTF: texto, tablas (\cell, \row) e imágenes JPG/PNG (\pict) */
+function rtfToHtml(r){const pics=[],out=[];let i=0,depth=0,skip=-1,uc=1,para="",row=[],cell="",inTable=false,rows=[];
+  const SKIP=/^(fonttbl|colortbl|stylesheet|info|listtable|listoverridetable|rsidtbl|generator|themedata|colorschememapping|datastore|latentstyles|xmlnstbl|header|footer|headerl|headerr|footerl|footerr|fldinst|object|shppict\b|nonshppict|bkmkstart|bkmkend|mmathPr|filetbl|revtbl|pgdsctbl|wgrffmtfilter|xmlopen)$/;
+  const flushP=()=>{const t=para.replace(/\s+/g," ").trim();if(inTable){cell+=(cell&&t?" ":"")+t}else{if(rows.length){out.push("<table>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${escH(c)}</td>`).join("")+"</tr>").join("")+"</table>");rows=[]}if(t)out.push(`<p>${escH(t)}</p>`)}para=""};
+  const cp=new TextDecoder("windows-1252");
+  while(i<r.length){const ch=r[i];
+    if(ch==="{"){depth++;i++;continue}
+    if(ch==="}"){if(depth===skip)skip=-1;depth--;i++;continue}
+    if(ch==="\\"){const m=r.slice(i).match(/^\\([a-zA-Z]+)(-?\d+)? ?|^\\'([0-9a-fA-F]{2})|^\\([^a-zA-Z])/);if(!m){i++;continue}i+=m[0].length;
+      if(skip>=0&&depth>=skip)continue;
+      if(m[3]){para+=cp.decode(new Uint8Array([parseInt(m[3],16)]));continue}
+      if(m[4]){if(m[4]==="*"){if(!/^\\shppict/.test(r.slice(i).trimStart()))skip=depth}else if(m[4]==="~")para+=" ";else if(m[4]==="-"||m[4]==="_")para+="-";else if("\\{}".includes(m[4]))para+=m[4];else if(m[4]==="\n"||m[4]==="\r")flushP();continue}
+      const w=m[1],n=m[2];
+      if(SKIP.test(w)){skip=depth;continue}
+      if(w==="pict"){const end=(()=>{let d=1,j=i;while(j<r.length&&d){if(r[j]==="{")d++;else if(r[j]==="}")d--;j++}return j})(),body=r.slice(i,end-1);
+        const type=/\\jpegblip/.test(body)?"image/jpeg":/\\pngblip/.test(body)?"image/png":"";const hex=body.replace(/\\[a-z]+-?\d* ?/gi,"").replace(/[{}]/g,"").replace(/[^0-9a-fA-F]/g,"");
+        if(type&&hex.length>200){let bin="";for(let k=0;k+1<hex.length;k+=2)bin+=String.fromCharCode(parseInt(hex.substr(k,2),16));pics.push({type,b:btoa(bin)});flushP();out.push(`<img src="img:${pics.length-1}">`)}
+        i=end;depth--;continue}
+      if(w==="u"){let c=+n;if(c<0)c+=65536;para+=String.fromCharCode(c);for(let k=0;k<uc&&i<r.length;k++){if(r[i]==="\\"&&r[i+1]==="'")i+=4;else if(r[i]==="\\"||r[i]==="{"||r[i]==="}")break;else i++}continue}
+      if(w==="uc"){uc=+n||1;continue}
+      if(w==="par"||w==="line"||w==="sect"||w==="page"){flushP();continue}
+      if(w==="tab"){para+=" ";continue}
+      if(w==="intbl"){inTable=true;continue}
+      if(w==="cell"){flushP();row.push(cell.trim());cell="";continue}
+      if(w==="row"){if(cell.trim()){row.push(cell.trim());cell=""}if(row.length)rows.push(row);row=[];inTable=false;continue}
+      if(w==="pard"){inTable=false;continue}
+      if(w==="emdash")para+="—";else if(w==="endash")para+="–";else if(w==="bullet")para+="•";else if(w==="lquote"||w==="rquote")para+="'";else if(w==="ldblquote")para+="“";else if(w==="rdblquote")para+="”";
+      continue}
+    if(skip>=0&&depth>=skip){i++;continue}
+    if(ch!=="\r"&&ch!=="\n")para+=ch;i++}
+  inTable=false;flushP();if(rows.length){out.push("<table>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${escH(c)}</td>`).join("")+"</tr>").join("")+"</table>")}
+  return{html:out.join(""),pics}}
+async function readRtf(file){const t=new TextDecoder("latin1").decode(new Uint8Array(await file.arrayBuffer()));if(!/^\s*\{\\rtf/.test(t))throw{msg:"El archivo .rtf no es válido."};const {html,pics}=rtfToHtml(t);return fromHtml(html,pics)}
+/* OpenDocument (.odt de LibreOffice / Google Docs): texto, tablas e imágenes */
+const JSZIP="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+async function readOdt(file){if(!window.JSZip)await loadScript(JSZIP);const zip=await JSZip.loadAsync(await file.arrayBuffer()),cx=await zip.file("content.xml")?.async("string");if(!cx)throw{msg:"El archivo .odt no es válido."};
+  const x=new DOMParser().parseFromString(cx,"application/xml"),pics=[],out=[];
+  const txt=n=>{let s="";for(const c of n.childNodes){if(c.nodeType===3)s+=c.nodeValue;else if(c.localName==="s")s+=" ".repeat(+c.getAttribute("text:c")||1);else if(c.localName==="tab"||c.localName==="line-break")s+=" ";
+    else if(c.localName==="frame"||c.localName==="note"||c.localName==="annotation")continue;else s+=txt(c)}return s};
+  const imgs=async n=>{for(const im of n.getElementsByTagName("draw:image")){const h=im.getAttribute("xlink:href")||"",f=zip.file(h);if(!f)continue;const ext=h.split(".").pop().toLowerCase(),type=ext==="png"?"image/png":/jpe?g/.test(ext)?"image/jpeg":ext==="webp"?"image/webp":"";if(!type)continue;
+      pics.push({type,b:await f.async("base64")});out.push(`<img src="img:${pics.length-1}">`)}
+    for(const fr of n.getElementsByTagName("draw:text-box"))await walk(fr)};
+  const walk=async n=>{for(const c of n.children){const k=c.localName;
+    if(k==="h"||k==="p"){await imgs(c);const t=txt(c).replace(/\s+/g," ").trim();if(t)out.push(k==="h"?`<h3>${escH(t)}</h3>`:`<p>${escH(t)}</p>`)}
+    else if(k==="list"||k==="list-item"||k==="section"||k==="list-header")await walk(c);
+    else if(k==="table"){const rows=[];for(const tr of c.getElementsByTagName("table:table-row")){const r=[];for(const td of tr.children){if(td.localName!=="table-cell")continue;const rep=Math.min(+td.getAttribute("table:number-columns-repeated")||1,20),cs=+td.getAttribute("table:number-columns-spanned")||1;
+          const v=[...td.children].map(txt).join(" ").replace(/\s+/g," ").trim();for(let q=0;q<rep;q++)r.push(`<td${cs>1?` colspan="${cs}"`:""}>${escH(v)}</td>`)}rows.push("<tr>"+r.join("")+"</tr>")}
+      out.push("<table>"+rows.join("")+"</table>")}}};
+  const body=x.getElementsByTagName("office:text")[0];if(body)await walk(body);return fromHtml(out.join(""),pics)}
 async function readFile(file){const ext=(file.name.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase();
   if(file.size>15*1024*1024)throw{msg:"El archivo supera los 15 MB."};
   if(ext==="pdf"){try{return await readPdf(file)}catch(e){throw{msg:window.pdfjsLib?"No se pudo leer el PDF. ¿Está protegido o dañado?":"No se pudo cargar el lector de PDF. Revisa tu conexión e inténtalo de nuevo."}}}
   if(ext==="docx"){if(!window.mammoth)throw{msg:"No se pudo cargar el lector de Word. Revisa tu conexión e inténtalo de nuevo."};return await readDocx(file)}
-  throw{msg:ext==="doc"?"Los archivos .doc antiguos no se pueden leer: ábrelo en Word y guárdalo como .docx o PDF.":"Solo se pueden leer archivos Word (.docx) o PDF."}}
+  if(ext==="odt"){try{return await readOdt(file)}catch(e){throw e?.msg?e:{msg:window.JSZip?"No se pudo leer el archivo .odt.":"No se pudo cargar el lector de OpenDocument. Revisa tu conexión e inténtalo de nuevo."}}}
+  if(ext==="rtf")return await readRtf(file);
+  if(ext==="txt"||ext==="md"||ext==="text")return await readTxt(file);
+  if(ext==="html"||ext==="htm")return await readHtml(file);
+  throw{msg:ext==="doc"?"Los archivos .doc antiguos no se pueden leer: ábrelo en Word y guárdalo como .docx, PDF o .rtf.":"Formatos admitidos: Word (.docx), PDF, OpenDocument (.odt), RTF, texto (.txt) o HTML."}}
 const noText=r=>r.pdf?"El PDF no tiene texto que se pueda leer (parece escaneado). Sube el Word o un PDF generado desde Word.":"El documento no tiene texto que se pueda leer.";
 const getSample=async()=>window.claude?.use?await window.claude.use("sample").catch(()=>null):null;
 
@@ -959,7 +1031,7 @@ async function fromWord(file){if(busy)return;busy=true;$("#wordBtn").disabled=tr
     if(!f.elements.oficina.value){autoOficina();if(f.elements.oficina.value){n++;render()}}
     let fotosN=0;if(rd.blobs.length){const blobs=rd.blobs.slice().sort((a,b)=>b.size-a.size).slice(0,3);fotos.set(blobs);fotosN=blobs.length;render()}
     ws(n?`Listo: se completaron ${n} campo(s)${fotosN?` y ${fotosN} foto(s)`:""} (lectura por ${how}). Los campos marcados en amarillo vienen del documento: revísalos y completa lo que falte.`:"No encontré datos reconocibles en el documento. Completa el formulario a mano.",!n)}
-  catch(e){ws("No se pudo leer el documento. ¿Es un Word (.docx) o PDF válido?",1)}
+  catch(e){ws("No se pudo leer el documento. ¿Es un archivo válido (Word, PDF, ODT, RTF o texto)?",1)}
   finally{busy=false;$("#wordBtn").disabled=false}}
 f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{expositores:"Indica al menos un expositor.",fotos:"Adjunta al menos 1 foto."});if(m.length){toast("#toastC",`Faltan ${m.length} campo(s) obligatorio(s).`);return}
   saveIt(o)};
@@ -1073,7 +1145,7 @@ async function fromWordI(file){if(busyI)return;busyI=true;$("#wordBtnI").disable
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.localidad.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
     if(blobs.length){const by=k=>blobs.filter(b=>b.sec===k);iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
     wsI(n?`Listo: se completaron ${n} campo(s)${tables.length?`, ${tables.length} tabla(s)`:""}${blobs.length?` y ${blobs.length} imagen(es), ubicadas según la sección donde aparecen en el documento`:""} — lectura por ${how}. Revisa lo marcado en amarillo.`:"No encontré secciones reconocibles. Completa el formulario a mano.",!n)}
-  catch(e){wsI("No se pudo leer el documento. ¿Es un Word (.docx) o PDF válido?",1)}
+  catch(e){wsI("No se pudo leer el documento. ¿Es un archivo válido (Word, PDF, ODT, RTF o texto)?",1)}
   finally{busyI=false;$("#wordBtnI").disabled=false;$("#wordI").value=""}}
 $("#wordBtnI").onclick=()=>$("#wordI").click();
 let origI=null;
