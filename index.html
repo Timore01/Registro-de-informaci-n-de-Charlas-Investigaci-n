@@ -393,7 +393,7 @@ dialog::backdrop{background:#0f2b19aa}
 <main class="wrap" id="v-reportes" hidden>
   <div class="head">
     <div><h1>Listado y reportes</h1><p>Todos los registros de charlas e investigaciones, con filtros y descarga a Excel.</p></div>
-    <div class="actions"><button class="btn" type="button" id="rCopy">Copiar tabla</button><button class="btn" type="button" id="rXlsx" title="La tabla tal como se ve, con todas las columnas">Descargar listado (Excel)</button><button class="btn pri" type="button" id="rRes" title="Formato Resumen ChT.: hojas Charlas y Ensayos, ordenadas por mes">Descargar resumen (formato Resumen ChT.)</button></div>
+    <div class="actions"><button class="btn" type="button" id="rCopy">Copiar tabla</button><button class="btn" type="button" id="rXlsx" title="La tabla tal como se ve, con todas las columnas">Descargar listado (Excel)</button><button class="btn pri" type="button" id="rRes" title="Formato Resumen ChT.: hojas Charlas y Ensayos, ordenadas por mes">Descargar resumen (formato Resumen ChT.)</button><button class="btn danger" type="button" id="rDel" title="Borra del compendio todos los registros que se ven en la tabla con los filtros y la búsqueda actuales">Eliminar los registros filtrados</button></div>
   </div>
   <div class="filters" id="rFilters">
     <label class="q">Buscar<input type="search" id="rQ" placeholder="Título, expositor, lugar, cliente, cultivo, parámetro…"></label>
@@ -624,6 +624,11 @@ async function saveBlob(filename,blob){const dl=window.claude?.use?await window.
   if(dl){await dl.save({filename,data:blob});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const fileName=t=>String(t||"registro").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,70)||"registro";
+/* Word: Times New Roman 12 negro para el texto y 14 en negrita para los títulos */
+const WSTY=(()=>{const R={font:"Times New Roman",size:24,color:"000000"},H={font:"Times New Roman",size:28,bold:true,color:"000000"};
+  return{default:{document:{run:R},heading1:{run:H,paragraph:{spacing:{before:240,after:120}}},heading2:{run:H,paragraph:{spacing:{before:200,after:100}}},heading3:{run:H},title:{run:H}}}})();
+function TNR(D){const TR=D.TextRun;class TRun extends TR{constructor(o){o=typeof o==="string"?{text:o}:{...o};const h=!!o._h;delete o._h;delete o.size;delete o.color;super({...o,font:"Times New Roman",size:h?28:24,color:"000000",...(h?{bold:true}:{})})}}
+  return Object.assign({},D,{TextRun:TRun})}
 async function loadDocx(){if(!window.docx)await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js")}
 async function imgRun(url,maxW=560){if(!url)return null;try{
   const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
@@ -631,7 +636,7 @@ async function imgRun(url,maxW=560){if(!url)return null;try{
   const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
   const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85)),data=await bl.arrayBuffer(),k=Math.min(1,maxW/cv.width);
   return new docx.ImageRun({data,transformation:{width:Math.round(cv.width*k),height:Math.round(cv.height*k)}})}catch(_){return null}}
-async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[];
+async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{},ch=[];
   const para=(t,opt={})=>new D.Paragraph({spacing:{after:120},...opt,children:[new D.TextRun({text:String(t),...(opt.run||{})})]});
   const txt=(v)=>String(v||"").split(/\n+/).filter(x=>x.trim()).forEach(l=>ch.push(para(l.trim())));
   const lab=(label,v)=>{const ls=String(v||"").split(/\n+/).filter(x=>x.trim());if(!ls.length)return;
@@ -680,7 +685,7 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
     h("4. Conclusiones y recomendaciones");txt(o.conclusiones);
     if(im("anx").length||o.anexos?.length){h("5. Anexos");await figs(im("anx"),"Figura");for(const t of o.anexos||[]){if(t.caption)ch.push(para(t.caption,{run:{bold:true,size:18}}));tbl(t)}}}
   ch.push(para(`Generado desde el registro de charlas técnicas e investigaciones · ${new Date().toLocaleDateString("es-PE")}`,{run:{size:16,color:"888888",italics:true},spacing:{before:300}}));
-  const doc=new D.Document({styles:{default:{document:{run:{font:"Calibri",size:22}}}},sections:[{properties:{},children:ch}]});
+  const doc=new D.Document({styles:WSTY,sections:[{properties:{},children:ch}]});
   return D.Packer.toBlob(doc)}
 async function downloadRec(kind,r,what,btn){const old=btn?.textContent;if(btn){btn.disabled=true;btn.textContent="Preparando…"}
   try{if(what==="orig"){const og=r.original;if(!og?.id)throw 0;let blob=og.id.startsWith("l_")?await LDB.get(og.id):await (await fetch("/_blob/"+og.id)).blob();if(!blob)throw 0;await saveBlob(og.name||"documento-original",blob)}
@@ -733,7 +738,8 @@ function fromHtml(html,pics){
   /* líneas que son títulos: estilo Título de Word o párrafo entero en negrita (sirven para separar varios informes) */
   const heads=els.map((e,i)=>/^H\d$/.test(e.tagName)||(()=>{const t=e.textContent.trim(),b=[...e.querySelectorAll("strong,b")].map(x=>x.textContent).join("").trim();return b.length>=t.length*0.9})()?i:-1).filter(i=>i>=0);
   const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=p.cap||`imagen-${i+1}`;bl.sec=p.sec||"res";bl.line=p.line??-1;return bl});
-  return{text,tables,blobs,heads}}
+  const kinds=els.map(e=>e.tagName);
+  return{text,tables,blobs,heads,kinds}}
 /* ---------- lector de PDF (pdf.js, se carga solo cuando se necesita) ---------- */
 const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
 const loadScript=src=>new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=src;sc.onload=ok;sc.onerror=no;document.head.append(sc)});
@@ -923,14 +929,18 @@ function splitReports(kind,rd){const L=rd.text.split("\n"),N=L.map(nnL),an=[];N.
   return S.map((s0,k)=>{const e=k+1<S.length?S[k+1]:L.length,inR=x=>Math.max(0,x.line??0)>=s0&&Math.max(0,x.line??0)<e;
     return{...rd,text:L.slice(s0,e).join("\n"),tables:(rd.tables||[]).filter(inR),blobs:(rd.blobs||[]).filter(inR),off:s0,end:e}})}
 /* documento Word propio de cada informe separado: su texto, sus tablas y sus imágenes, en el orden original */
-async function partDocx(part){await loadDocx();const D=docx,ch=[],L=part.text.split("\n"),off=part.off||0;
+async function partDocx(part){await loadDocx();const D=TNR(docx),ch=[],L=part.text.split("\n"),off=part.off||0,K=part.kinds||[],HS=new Set(part.heads||[]);
   const tbl=t=>{const cell=(v,b)=>new D.TableCell({children:[new D.Paragraph({children:[new D.TextRun({text:String(v??""),bold:b,size:18})]})]});
     ch.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},rows:[new D.TableRow({tableHeader:true,children:t.cols.map(c=>cell(c,true))}),...t.rows.map(rw=>new D.TableRow({children:t.cols.map((_,i)=>cell(rw[i]))}))]}));ch.push(new D.Paragraph(""))};
   const at=async ln=>{const ix=x=>Math.max(off-1,x.line??-1);for(const t of part.tables||[])if(ix(t)===ln)tbl(t);
     for(const b of part.blobs||[])if(ix(b)===ln){const u=URL.createObjectURL(b),run=await imgRun(u);URL.revokeObjectURL(u);if(run)ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}))}};
   await at(off-1);
-  for(let i=0;i<L.length;i++){const t=L[i].trim();if(t)ch.push(i===0?new D.Paragraph({text:t,heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}):new D.Paragraph({spacing:{after:120},children:[new D.TextRun(t)]}));await at(off+i)}
-  return await D.Packer.toBlob(new D.Document({sections:[{children:ch}]}))}
+  for(let i=0;i<L.length;i++){const t=L[i].trim(),g=off+i;
+    if(t){if(i===0||HS.has(g)||/^H\d$/.test(K[g]||""))ch.push(new D.Paragraph({spacing:{before:i?240:0,after:160},children:[new D.TextRun({text:t,_h:true})]}));
+      else if(K[g]==="LI")ch.push(new D.Paragraph({bullet:{level:0},spacing:{after:80},children:[new D.TextRun(t)]}));
+      else ch.push(new D.Paragraph({spacing:{after:120},children:[new D.TextRun(t)]}))}
+    await at(g)}
+  return await D.Packer.toBlob(new D.Document({styles:WSTY,sections:[{children:ch}]}))}
 /* controla la lista de informes encontrados en un documento (uno por registro) */
 function multiDoc(kind,bar,{apply,clear,title}){let Q=null;
   const nm=(k)=>`${Q.base} - informe ${k+1} de ${Q.parts.length}.docx`;
@@ -1393,6 +1403,12 @@ $("#rOut").addEventListener("click",e=>{const d=e.target.closest("[data-dl]");if
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
 const aoa=list=>[COLS.map(c=>c[1]),...list.map(x=>COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"||k==="altitud"?(x[k]&&!isNaN(+x[k])?+x[k]:x[k]||""):x[k]))];
+/* elimina de una vez los registros que se ven (ej.: buscar «Ana Torres» y eliminar); pide un segundo clic */
+{let armed=null;const b=$("#rDel");b.onclick=async()=>{if(!cur.length){toast("#toastR","No hay registros que eliminar.");return}
+  if(!armed){b.classList.add("sure");b.textContent=`¿Eliminar ${cur.length} registro(s)? Clic otra vez`;armed=setTimeout(()=>{armed=null;b.classList.remove("sure");b.textContent="Eliminar los registros filtrados"},5000);return}
+  clearTimeout(armed);armed=null;b.classList.remove("sure");b.disabled=true;b.textContent="Eliminando…";let ok=0,bad=0;
+  for(const x of cur.slice()){if(await remove(x.k,x.id))ok++;else bad++}
+  b.disabled=false;b.textContent="Eliminar los registros filtrados";toast("#toastR",`Se eliminaron ${ok} registro(s)${bad?`; ${bad} no se pudieron eliminar (no tienes permiso o hubo un error)`:""}.`);render()}}
 $("#rRes").onclick=()=>{if(!cur.length){toast("#toastR","No hay registros para descargar.");return}
   const parts=[...document.querySelectorAll("#rFilters select")].filter(x=>x.value&&x.id!=="rGroup").map(x=>x.value);
   exportResumen($("#rRes"),cur.filter(x=>x.k==="c").map(x=>x.rec),cur.filter(x=>x.k==="i").map(x=>x.rec),parts.join(" ")+($("#rQ").value.trim()?" "+$("#rQ").value.trim():""))};
