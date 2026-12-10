@@ -258,7 +258,7 @@ dialog::backdrop{background:#0f2b19aa}
       <label class="full"><span>Comentarios</span><textarea name="comentarios"></textarea></label>
     </fieldset>
     <fieldset class="onlyDone"><legend><div class="sec"><i>13</i><h2>Otros</h2></div></legend>
-      <label class="full"><span class="req">Otros / materiales entregados</span><textarea name="materiales" placeholder="Ej.: gorros, libretas, lapiceros y trípticos"></textarea></label>
+      <label class="full"><span>Otros / materiales entregados</span><textarea name="materiales" placeholder="Ej.: gorros, libretas, lapiceros y trípticos"></textarea></label>
       <label class="chk full" style="justify-self:start"><input type="checkbox" name="sorteo" value="Sí">Se realizó un sorteo</label>
       <div class="lbl full" id="sorteoBox" hidden><span>Premios del sorteo</span>
         <p class="help">Un premio por fila: el objeto, quién lo ganó y su precio en soles.</p>
@@ -1051,7 +1051,7 @@ function temaDe(t){let x=String(t||"").trim().replace(/[.]+$/,"");if(!x)return""
 
 /* ---------- CHARLA ---------- */
 const C=(()=>{const f=$("#fC"),guests=$("#guests"),live=$("#liveC"),ubi=wireUbi(f);
-const REQ=["evento","fecha","tipo","oficina","objetivo","organizadores","local","departamento","provincia","distrito","titulo","asistentes","temasExpuestos","productos","materiales","impacto"];
+const REQ=["evento","fecha","tipo","oficina","objetivo","organizadores","local","departamento","provincia","distrito","titulo","asistentes","temasExpuestos","productos","impacto"];
 let editId=null;const fotos=imgs($("#fotos"),$("#thumbs"),3,bad=>{if(bad)toast("#toastC","Solo se aceptan hasta 3 fotos JPG, PNG o WebP de máx. 8 MB.");render()});
 function addGuest(n="",i=""){const d=document.createElement("div");d.className="guest";
   d.innerHTML='<input placeholder="Nombre del invitado" data-g="n"><input placeholder="Institución" data-g="i"><button type="button" class="x" aria-label="Quitar invitado">×</button>';
