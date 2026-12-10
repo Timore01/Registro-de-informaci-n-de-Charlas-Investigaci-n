@@ -634,6 +634,7 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
   if(kind==="c"){const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:(o.titulo||o.evento||"Charla técnica")+(o.fecha?` (${dd(o.fecha)})`:""),heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}));
     if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
+    if(o.fecha)lab("Fecha",dd(o.fecha));
     ch.push(para([o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.tipo,o.oficina?"Oficina "+o.oficina:"",o.estado,o.cliente?"Cliente: "+o.cliente:"",o.distribuidor?"Distribuidor: "+o.distribuidor:""].filter(Boolean).join(" · "),{run:{italics:true,size:20}}));
     const tmw=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     lab("1. Título del evento",o.titulo);lab("2. Organizador",o.organizadores);
@@ -996,7 +997,7 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
   const temas=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])],ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
   const n=(i,t,v)=>blk(`${i}. ${t}`,v),TL={Presencial:"Presencial","En campo":"En campo",Virtual:"Virtual",Magistral:"Magistral"};
   const meta=[o.codigo,o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
-  const body=kvRows([["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Liquidación",esc(o.liquidacion||"")]])
+  const body=kvRows([["Fecha",esc(fmt(o.fecha))],["Modalidad",esc(TL[o.tipo]||o.tipo||"")],["Oficina",esc(o.oficina||"")],["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Liquidación",esc(o.liquidacion||"")]])
    +n(1,"Título del evento",o.titulo)+n(2,"Organizador",o.organizadores)
    +n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))
    +n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.cultivo?"Cultivo(s): "+o.cultivo:"",o.temasExpuestos||""].filter(Boolean).join("\n"))
@@ -1099,6 +1100,9 @@ async function applyC(rd){{
       try{o=await sample.json(`Eres un asistente que extrae datos de un informe de charla técnica agrícola (empresa de fertilizantes en Perú) para llenar un formulario.\nResponde SOLO con un objeto JSON con estas claves (usa "" o [] si el dato no aparece; NO inventes datos):\n${Object.entries(FIELDS).map(([k,d])=>`- ${k}: ${d}`).join("\n")}\n\nINFORME:\n"""\n${text.slice(0,60000)}\n"""`,{modelTier:"quick"});how="Claude"}
       catch(e){if(e?.code==="rate_limited")ws("Claude está ocupado; uso lectura por etiquetas.");}}
     if(!o){o=byLabels(text);how="etiquetas"}
+    else{/* lo que Claude no devolvió (o devolvió en otro formato) se completa con la lectura por etiquetas */
+      const bl=byLabels(text);for(const [k,v] of Object.entries(bl))if(v&&(!o[k]||(Array.isArray(o[k])&&!o[k].length)))o[k]=v;
+      const pf=parseFecha(o.fecha);o.fecha=/^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha||""))?o.fecha:(pf||bl.fecha||"")}
     if(!o.tipo)o.tipo=tipoDe(text);
     {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.cultivo){const c=cultivosDe([o.titulo,o.evento,o.objetivo,o.temasExpuestos,o.productos].filter(Boolean).join(" ")||text);if(c.length)o.cultivo=c.join(", ")}
@@ -1218,6 +1222,7 @@ async function applyI2(rd){{
         const ti=parseInt(o?.tablaTratamientos);if(!isNaN(ti)&&ti>=0&&ti<tables.length)tIdx=ti}
       catch(e){o=null}}
     if(!o)o=bySections(text);
+    else{const bs=bySections(text);for(const [k,v] of Object.entries(bs))if(v&&!o[k])o[k]=v;for(const k of ["fechaInstalacion","fechaConclusion"])if(o[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(o[k]))o[k]=parseFecha(o[k])||bs[k]||""}
     {const c={...coordsFrom(text),...tempFrom(text)};for(const k of ["latitud","longitud","altitud","tempMin","tempMax","tempProm","tempNota"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.tema)o.tema=temaDe(o.titulo||"");
     let n=applyI(o,tables,tIdx);
