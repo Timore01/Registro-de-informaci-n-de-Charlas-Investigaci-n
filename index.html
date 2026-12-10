@@ -54,7 +54,7 @@ legend{display:contents}
 .sub{grid-column:1/-1;font:700 15px Archivo;color:var(--green);border-top:1px solid var(--line);padding-top:12px;margin:4px 0 -4px}
 label,.lbl{display:grid;gap:6px;font-weight:600;font-size:14px;align-content:start}
 .full{grid-column:1/-1}
-.req::after{content:" *";color:var(--err)}
+.req::after{content:" *";color:var(--err)}#fC.rpMode .req:not(#rpMotLab)::after{content:""}
 input,select,textarea{font:16px Inter;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-height:44px;width:100%}
 textarea{min-height:84px;resize:vertical}
 .help{font-weight:400;font-size:13px;color:var(--mute);margin:0}
@@ -1095,11 +1095,11 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 /* charla reprogramada o cancelada: formato corto (lo programado + motivo del cambio) */
 const RPM=o=>({Reprogramada:"r",Cancelada:"x"})[o?.estado]||"";
-const REQ_RP=["fecha","oficina","titulo","organizadores","local","departamento","provincia","distrito","motivo"];
-function setModo(){const m=RPM({estado:f.elements.estado.value});$("#fsReprog").hidden=!m;f.querySelectorAll(".onlyDone").forEach(x=>x.hidden=!!m);
+const REQ_RP=["motivo"];
+function setModo(){const m=RPM({estado:f.elements.estado.value});f.classList.toggle("rpMode",!!m);$("#fsReprog").hidden=!m;f.querySelectorAll(".onlyDone").forEach(x=>x.hidden=!!m);
   $("#rpTitle").textContent=m==="x"?"Cancelación":"Reprogramación";$("#rpMotLab").textContent=m==="x"?"Motivo de la cancelación":"Motivo del cambio";
   f.querySelectorAll(".rpN").forEach(x=>x.hidden=m!=="r");$("#fechaLab").textContent=m?"Fecha programada":"Fecha de la charla";
-  $("#rpHelp").textContent=m==="r"?"La charla no se realizó en la fecha prevista. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo del cambio; los puntos de resultados se ocultan.":m==="x"?"La charla no se realizó. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo de la cancelación.":""}
+  $("#rpHelp").textContent=m==="r"?"La charla no se realizó en la fecha prevista. Solo el motivo del cambio es obligatorio; los datos de lo programado (puntos 1 a 7) son opcionales y los puntos de resultados se ocultan.":m==="x"?"La charla no se realizó. Solo el motivo de la cancelación es obligatorio; los datos de lo programado (puntos 1 a 7) son opcionales.":""}
 function missing(o){if(RPM(o))return REQ_RP.filter(k=>!o[k]);const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
 let partPrevC=null,partKeyC="";
 function syncPartC(){const names=namesOf(f.elements.expMolinos.value,f.elements.expOtros.value,[...guests.querySelectorAll("[data-g=n]")].map(i=>i.value.trim()).filter(Boolean)),box=$("#partC");
