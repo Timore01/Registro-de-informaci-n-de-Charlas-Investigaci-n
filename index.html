@@ -958,26 +958,31 @@ async function partDocx(part){await loadDocx();const D=TNR(docx),ch=[],L=part.te
   return await D.Packer.toBlob(new D.Document({styles:WSTY,sections:[{children:ch}]}))}
 /* controla la lista de informes encontrados en un documento (uno por registro) */
 function multiDoc(kind,bar,{apply,clear,title}){let Q=null;
-  const nm=(k)=>`${Q.base} - informe ${k+1} de ${Q.parts.length}.docx`;
-  const draw=()=>{if(!Q){bar.hidden=true;bar.innerHTML="";return}bar.hidden=false;const n=Q.parts.length,left=n-Q.done.size;
-    bar.innerHTML=`<p><b>Este documento tiene ${n} informes.</b> Cada uno se guarda como un registro aparte, con su propio código y su propio documento Word. ${left?`Estás viendo el informe ${Q.i+1} de ${n}; al guardarlo se carga el siguiente.`:"Ya se guardaron todos."}</p>
-      <div class="mch">${Q.parts.map((p,k)=>`<div class="mrow"><button type="button" data-k="${k}" class="${k===Q.i?"on":""} ${Q.done.has(k)?"ok":""}" title="${esc(p.title)}">${Q.done.has(k)?"✓ ":""}${k+1}. ${esc(p.title.slice(0,80))}</button><button type="button" class="dl1" data-d="${k}" title="Descargar el informe ${k+1} en Word" aria-label="Descargar el informe ${k+1} en Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button></div>`).join("")}</div>
+  const DOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const draw=()=>{if(!Q){bar.hidden=true;bar.innerHTML="";return}bar.hidden=false;const n=Q.parts.length,left=n-Q.done.size,docs=new Set(Q.parts.map(p=>p.base)).size;
+    bar.innerHTML=`<p><b>${docs>1?`Hay ${n} informes de ${docs} documentos.`:`Este documento tiene ${n} informes.`}</b> Cada uno se guarda como un registro aparte, con su propio código y su propio documento Word. ${left?`Estás viendo el informe ${Q.i+1} de ${n}; al guardarlo se carga el siguiente pendiente. Si subes otro documento, sus informes se agregan a esta lista.`:"Ya se guardaron todos."}</p>
+      <div class="mch">${Q.parts.map((p,k)=>`<div class="mrow"><button type="button" data-k="${k}" class="${k===Q.i?"on":""} ${Q.done.has(k)?"ok":""}" title="${esc(p.title)} — ${esc(p.base)}">${Q.done.has(k)?"✓ ":""}${k+1}. ${esc(p.title.slice(0,80))}${docs>1?` <small style="opacity:.7">(${esc(p.base.slice(0,30))})</small>`:""}</button><button type="button" class="dl1" data-d="${k}" title="Descargar el informe ${k+1} en Word" aria-label="Descargar el informe ${k+1} en Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button></div>`).join("")}</div>
       <button type="button" class="btn" data-dl>Descargar los ${n} informes (ZIP con un Word por informe)</button>`};
-  const fileOf=async k=>{if(!Q.files[k]){const b=await partDocx(Q.parts[k]);Q.files[k]=new File([b],nm(k),{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}return Q.files[k]};
+  /* documento propio: el Word del informe separado; si el documento tenía un solo informe y es Word, el mismo archivo */
+  const fileOf=async k=>{const p=Q.parts[k];if(!Q.files[k]){if(p.single&&/\.docx$/i.test(p.file?.name||""))Q.files[k]=p.file;else{const b=await partDocx(p);Q.files[k]=new File([b],p.fname,{type:DOCX})}}return Q.files[k]};
   const load=async k=>{Q.i=k;clear();draw();await apply(Q.parts[k])};
   bar.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!Q)return;
     if(b.dataset.d!=null){b.disabled=true;try{const fl=await fileOf(+b.dataset.d);await saveBlob(fl.name,fl)}finally{b.disabled=false}return}
-    if(b.hasAttribute("data-dl")){b.disabled=true;b.textContent="Preparando el ZIP…";try{if(!window.JSZip)await loadScript(JSZIP);const z=new JSZip();
-        for(let k=0;k<Q.parts.length;k++){const fl=await fileOf(k);z.file(fl.name,fl)}
-        await saveBlob(`${Q.base} - ${Q.parts.length} informes.zip`,await z.generateAsync({type:"blob",mimeType:"application/zip"}))}
+    if(b.hasAttribute("data-dl")){b.disabled=true;b.textContent="Preparando el ZIP…";try{if(!window.JSZip)await loadScript(JSZIP);const z=new JSZip(),used=new Set();
+        for(let k=0;k<Q.parts.length;k++){const fl=await fileOf(k);let nm=fl.name;while(used.has(nm))nm=nm.replace(/(\.[^.]+)$/,` (${k+1})$1`);used.add(nm);z.file(nm,fl)}
+        const bases=[...new Set(Q.parts.map(p=>p.base))];
+        await saveBlob(`${bases.length>1?"Informes":bases[0]} - ${Q.parts.length} informes.zip`,await z.generateAsync({type:"blob",mimeType:"application/zip"}))}
       catch(_){b.textContent="No se pudo crear el ZIP. Inténtalo de nuevo.";return}finally{if(Q)setTimeout(draw,b.textContent.startsWith("No")?3000:0)}return}
     if(b.dataset.k!=null)await load(+b.dataset.k)});
-  return{start(file,rd){const ps=splitReports(kind,rd);if(ps.length<2){Q=null;draw();return rd}
-      Q={base:file.name.replace(/\.[^.]+$/,""),parts:ps,i:0,done:new Set(),files:[]};
+  return{start(file,rd){const ps=splitReports(kind,rd),base=file.name.replace(/\.[^.]+$/,""),pending=!!Q&&Q.parts.some((_,k)=>!Q.done.has(k));
+      /* un documento con un solo informe y sin lista pendiente: funciona como siempre */
+      if(ps.length<2&&!pending){Q=null;draw();return rd}
       ps.forEach((p,k)=>{const L=p.text.split("\n").map(x=>x.trim()).filter(Boolean);let t="";
         if(title){try{t=title(p.text)||""}catch(_){}}if(!t&&kind==="c")t=L[0]||"";else if(!t){t=(L.find(l=>/^t[ií]tulo\s*:/i.test(l))||"").replace(/^[^:]*:\s*/,"")||L[0]||""}
-        p.title=t||`Informe ${k+1}`;p.fname=`${Q.base} - informe ${k+1} de ${ps.length}.docx`});
-      draw();return ps[0]},
+        p.title=t||`Informe ${k+1}`;p.base=base;p.file=file;p.single=ps.length<2;p.fname=ps.length<2?`${base}.docx`:`${base} - informe ${k+1} de ${ps.length}.docx`});
+      /* ya había informes pendientes de otro documento: los nuevos se agregan a la lista, no la reemplazan */
+      if(pending){const off=Q.parts.length;Q.parts.push(...ps);Q.i=off;draw();return ps[0]}
+      Q={parts:ps,i:0,done:new Set(),files:[]};draw();return ps[0]},
     active:()=>!!Q,cur:()=>Q?Q.parts[Q.i]:null,file:async()=>Q?await fileOf(Q.i):null,
     saved(){if(!Q)return;Q.done.add(Q.i);const nx=Q.parts.findIndex((_,k)=>!Q.done.has(k));if(nx<0){draw();Q=null;setTimeout(draw,8000);return}load(nx)},
     reset(){Q=null;draw()}}}
