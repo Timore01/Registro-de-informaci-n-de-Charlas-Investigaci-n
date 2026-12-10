@@ -183,7 +183,6 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Cliente / tercero</span><input name="cliente" placeholder="Ej.: cooperativa, junta de usuarios, empresa"></label>
       <label><span>Distribuidor</span><input name="distribuidor" placeholder="Distribuidor que participó o auspició"></label>
       <label><span>N.º de liquidación / referencia</span><input name="liquidacion"><span class="help">En la integración, se vincularía automáticamente.</span></label>
-      <label class="full"><span>Correo para la verificación</span><input type="email" name="correoVerif" placeholder="Ej.: nombre@molinosycia.com"><span class="help">Al guardar se prepara un correo de verificación con el código y el resumen del registro.</span></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>1</i><h2>Título del evento</h2></div></legend>
       <label class="full"><span class="req">Título de la charla / evento</span><input name="titulo" placeholder="Ej.: Manejo nutricional en palto y fertilización para el llenado de fruto"></label>
@@ -293,7 +292,6 @@ dialog::backdrop{background:#0f2b19aa}
       <label><span>Fecha de instalación</span><input type="date" name="fechaInstalacion"></label>
       <label><span>Fecha de conclusión</span><input type="date" name="fechaConclusion"></label>
       <label class="full"><span>Tema</span><input name="tema" placeholder="Se completa solo al subir el documento. Ej.: inducción floral con nitrato de potasio foliar en mango"><span class="help">Puedes corregirlo o escribirlo a mano.</span></label>
-      <label class="full"><span>Correo para la verificación</span><input type="email" name="correoVerif" placeholder="Ej.: nombre@molinosycia.com"><span class="help">Al guardar se prepara un correo de verificación con el código y el resumen del registro.</span></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>1</i><h2>Introducción, antecedentes y objetivos</h2></div></legend>
       <label class="full"><span class="req">Introducción</span><textarea name="introduccion" rows="5" placeholder="Qué se estudia y por qué es importante"></textarea></label>
@@ -570,7 +568,7 @@ const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?
 const canDel=r=>S.mode!=="db"||S.canEdit||(r.autor&&r.autor===S.me);
 
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
-  $("#dAct").innerHTML=(recInfo?.mail?`<a class="btn pri" href="${recInfo.mail}" target="_blank" rel="noopener">Enviar correo de verificación</a>`:"")+'<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="orig">Original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
+  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="orig">Original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
   $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&(a==="word"||a==="orig"))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
     if(a==="copy")navigator.clipboard?.writeText($("#dBody").innerText).then(()=>e.target.textContent="Copiado",()=>e.target.textContent="No se pudo copiar")};
   if(!dlg.open)dlg.showModal()}
@@ -944,20 +942,7 @@ function assignCode(k,o,rec){const {map,used}=codeMap(),pref=codePref(k,o),y=cod
   if(old&&old.pref===pref&&old.year===y)return mkCode(k,o,pref,y,old.num);
   const u=used[pref+y]||new Set();return mkCode(k,o,pref,y,Math.max(0,...u)+1)}
 function nextCodePreview(k,o,rec){try{return assignCode(k,o,rec)}catch(_){return""}}
-/* correo de verificación (se abre en el programa de correo con todo listo para enviar) */
-function mailVerif(k,o,code){const to=String(o.correoVerif||"").trim();if(!to)return"";
-  const dd=d=>d?d.split("-").reverse().join("/"):"",ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
-  const lines=k==="c"?[`Código: ${code}`,`Título: ${o.titulo||o.evento||""}`,`Fecha: ${dd(o.fecha)}`,`Modalidad: ${o.tipo||""}`,`Oficina: ${o.oficina||""}`,`Lugar: ${[o.local,ub].filter(Boolean).join(" — ")}`,
-      o.latitud||o.longitud?`Coordenadas: ${[o.latitud,o.longitud].filter(Boolean).join(", ")}${o.altitud?` · ${o.altitud} msnm`:""}`:"",`Expositor(es): ${[o.expMolinos,o.expOtros].filter(Boolean).join(", ")}`,`Asistentes: ${o.asistentes||""}`,`Cultivo(s): ${o.cultivo||""}`,
-      o.sorteo==="Sí"?`Sorteo: ${(o.premios?.rows||[]).map(r=>`${r[0]} → ${r[1]}${r[2]?` (S/ ${r[2]})`:""}`).join("; ")||"sí"}`:""]
-    :[`Código: ${code}`,`Título: ${o.titulo||""}`,`Autor(es): ${o.autores||""}`,`Tipo: ${o.regTipo==="INF"?"Informe técnico":"Investigación / ensayo"}`,`Sucursal: ${o.sucursal||""}`,`Estado: ${o.estado||""}`,`Instalación: ${dd(o.fechaInstalacion)}`,`Conclusión: ${dd(o.fechaConclusion)}`,`Localidad: ${[o.localidad,ub].filter(Boolean).join(" — ")}`,`Cultivo: ${o.cultivo||""}`];
-  const body=`Hola:\n\nSe registró ${k==="c"?"la charla":"el estudio"} con el código ${code}.\n\n${lines.filter(l=>l&&!/:\s*$/.test(l)).join("\n")}\n\nPor favor, revisa los datos y responde este correo para confirmar la verificación.\n\nRegistro de charlas técnicas e investigaciones · Molinos & Cía.`;
-  return`mailto:${encodeURIComponent(to).replace(/%40/g,"@")}?subject=${encodeURIComponent(`Verificación de registro ${code}`)}&body=${encodeURIComponent(body)}`}
-const KMAIL="molinos-correo";
-function openMail(u){try{const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}catch(_){}}
-const savedMail=()=>{try{return localStorage.getItem(KMAIL)||""}catch(_){return""}},rememberMail=m=>{try{if(m)localStorage.setItem(KMAIL,m)}catch(_){}};
-function okBanner(k,o,code){const m=mailVerif(k,o,code);
-  return`<div class="okbar"><b>Registro guardado · código ${esc(code)}</b><p class="help" style="margin:4px 0 0">${m?`Se abrió el correo de verificación para <b>${esc(o.correoVerif)}</b>. Si no se abrió, usa el botón «Enviar correo de verificación».`:"No indicaste un correo para la verificación; puedes agregarlo editando el registro."}</p></div>`}
+function okBanner(k,o,code){return`<div class="okbar"><b>Registro guardado · código ${esc(code)}</b></div>`}
 const mapUrl=(la,lo)=>{const a=toDec(la,true),b=toDec(lo,false);return a!=null&&b!=null?`https://www.google.com/maps?q=${a.toFixed(6)},${b.toFixed(6)}`:""};
 function coordsFrom(text){const t=String(text||"").replace(/[´’′]/g,"'").replace(/[″”]/g,"''"),o={};
   const la=t.match(/latitud\s*:?\s*(-?[0-9°º'".,\s]+?(?:\s*(?:sur|norte|[SN])\b)?)(?=\s*(?:longitud|altitud|,|;|\.\s|\n|$))/i);if(la)o.latitud=la[1].trim().replace(/[.,]$/,"");
@@ -997,7 +982,7 @@ function setCultivos(v,mark){const parts=String(v||"").split(/\s*(?:,|;|\/|\s+y\
 function fill(o){f.reset();fotos.clear();guests.innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
     if(k==="temas")f.querySelectorAll('[name=temas]').forEach(c=>c.checked=v.includes(c.value));
     else if(k==="sorteo")f.sorteo.checked=v==="Sí";else if(f.elements[k]&&typeof v==="string"&&f.elements[k].type!=="file")f.elements[k].value=v}
-  ubi.set(o?.departamento,o?.provincia,o?.distrito);setPremios(o?.premios?.rows);toggleSorteo();if(!f.elements.correoVerif.value)f.elements.correoVerif.value=savedMail();
+  ubi.set(o?.departamento,o?.provincia,o?.distrito);setPremios(o?.premios?.rows);toggleSorteo();
   (o?.invitados||[]).forEach(g=>addGuest(g.n,g.i));if(!guests.children.length)addGuest();render()}
 function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join(", "),inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
   const temas=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])],ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
@@ -1125,8 +1110,7 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.codigo=assignCode("c",o,prev);
     const rec={id:editId||newId(),data:o,fotos:up.ids,original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("c",rec);if(r!=="ok"){toast("#toastC",saveMsg(r,"Charla"));return}
-    rememberMail(o.correoVerif);const mail=mailVerif("c",o,o.codigo);
-    try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec,mail});fill(null);ws("");if(mail)openMail(mail);MC.saved()
+    try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("");MC.saved()
     toast("#toastC",saveMsg(r,"Charla")+(up.fail?` ${up.fail} foto(s) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
 clearBtn($("#clearC"),f,()=>{MC.reset();editId=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
@@ -1154,7 +1138,6 @@ function fill(o){o=o||{};f.reset();origI=null;iS.clear();iM.clear();iR.clear();i
   etable($("#tTrat"),o.trat?.cols?.length?o.trat.cols:TCOLS,o.trat?.rows||[],{ph:["T0","","",""]});
   etable($("#tChart"),["Tratamiento","Valor"],o.chart?.rows||[],{fixedCols:true,ph:["T0","0"]});
   ubi.set(o.departamento,o.provincia,o.distrito);
-  if(!f.elements.correoVerif.value)f.elements.correoVerif.value=savedMail();
   anx.innerHTML="";(o.anexos||[]).forEach(t=>addAnx(t));$("#resTablas").innerHTML="";(o.resTablas||[]).forEach(t=>addAnx(t,$("#resTablas")));render()}
 function chart(o){const rows=(o.chart?.rows||[]).map(r=>[r[0],parseFloat(String(r[1]||"").replace(",","."))]).filter(r=>r[0]&&!isNaN(r[1]));
   if(!rows.length)return"";const max=Math.max(...rows.map(r=>r[1]),0)||1,u=o.varUnidad?" "+o.varUnidad:"";
@@ -1248,8 +1231,7 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.codigo=assignCode("i",o,prev);
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
-    rememberMail(o.correoVerif);const mail=mailVerif("i",o,o.codigo);
-    try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec,mail});fill({});wsI("");if(mail)openMail(mail);MI.saved()
+    try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
 clearBtn($("#clearI"),f,()=>{MI.reset();editId=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
