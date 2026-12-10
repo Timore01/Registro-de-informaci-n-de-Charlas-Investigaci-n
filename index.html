@@ -699,14 +699,14 @@ function fromHtml(html,pics){
   let secNow="res",lastImg=null;const secOf=t=>{const n=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[\divxlc]+[.)]\s*/,"").trim();
     return /^anexo/.test(n)?"anx":/^metodolog/.test(n)?"met":/^resultados/.test(n)?"res":/^(materiales y metodos|analisis de suelo)/.test(n)?"suelo":/^(conclusion|discusion)/.test(n)?"res":null};
   /* posición (n.º de línea de texto) de cada tabla e imagen, para separar varios informes de un mismo documento */
-  {let ln=0;doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,img,table").forEach(e=>{if(e.tagName==="TABLE"){e.dataset.line=ln;return}if(e.closest("table"))return;
-    if(e.tagName==="IMG"){const i=+String(e.getAttribute("src")).slice(4);if(pics[i]&&pics[i].line==null)pics[i].line=ln;return}if(e.textContent.trim())ln++})}
+  {let ln=0;doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,img,table").forEach(e=>{if(e.tagName==="TABLE"){e.dataset.line=ln-1;return}if(e.closest("table"))return;
+    if(e.tagName==="IMG"){const i=+String(e.getAttribute("src")).slice(4);if(pics[i]&&pics[i].line==null)pics[i].line=ln-1;return}if(e.textContent.trim())ln++})}
   doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,img").forEach(e=>{if(e.tagName==="IMG"){const i=+String(e.getAttribute("src")).slice(4);if(pics[i]&&!pics[i].sec){pics[i].sec=secNow;lastImg=pics[i]}return}
     const t=e.textContent.trim();if(!t)return;const sc=secOf(t);if(sc&&(t.length<120||/^[^:]{0,60}:/.test(t)))secNow=sc;
     if(lastImg&&!lastImg.cap&&/^(figura|fig\.|foto|imagen)\s*\d/i.test(t)){lastImg.cap=t}lastImg=null});
   const capOf=t=>{for(const sib of [t.previousElementSibling,t.nextElementSibling]){const x=sib?.textContent.trim()||"";if(/^(cuadro|tabla)\s*\d/i.test(x))return x}return""};
   {let sc="res";for(const el of doc.body.children){if(el.tagName==="TABLE"){el.dataset.sec=sc;continue}const t=el.textContent.trim(),k=t&&secOfT(t);if(k&&(t.length<120||/^[^:]{0,60}:/.test(t)))sc=k}}
-  const tables=[...doc.querySelectorAll("table")].map(t=>{const g=[],sp=[],cap=capOf(t),sec=t.dataset.sec||"",line=+t.dataset.line||0;
+  const tables=[...doc.querySelectorAll("table")].map(t=>{const g=[],sp=[],cap=capOf(t),sec=t.dataset.sec||"",line=+(t.dataset.line??-1);
       [...t.querySelectorAll("tr")].forEach((tr,ri)=>{g[ri]=g[ri]||[];sp[ri]=sp[ri]||[];let c=0;
         [...tr.children].forEach(td=>{while(g[ri][c]!==undefined)c++;const txt=td.textContent.replace(/\s+/g," ").trim(),cs=Math.max(1,+td.getAttribute("colspan")||1),rs=Math.max(1,+td.getAttribute("rowspan")||1);
           for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){g[ri+i]=g[ri+i]||[];sp[ri+i]=sp[ri+i]||[];g[ri+i][c+j]=txt;sp[ri+i][c+j]=i>0}c+=cs})});
@@ -717,7 +717,7 @@ function fromHtml(html,pics){
       return{cols,cap,sec,line,rows:rows.filter(r=>r.some(Boolean))}}).filter(t=>t.cols.length&&(t.rows.length||t.cols.some(Boolean)));
   doc.querySelectorAll("table").forEach(t=>t.remove());
   const text=[...doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li")].map(e=>e.textContent.trim()).filter(Boolean).join("\n");
-  const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=p.cap||`imagen-${i+1}`;bl.sec=p.sec||"res";bl.line=p.line||0;return bl});
+  const blobs=pics.map((p,i)=>{const bin=atob(p.b),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);const bl=new Blob([u],{type:p.type});bl.name=p.cap||`imagen-${i+1}`;bl.sec=p.sec||"res";bl.line=p.line??-1;return bl});
   return{text,tables,blobs}}
 /* ---------- lector de PDF (pdf.js, se carga solo cuando se necesita) ---------- */
 const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
@@ -759,7 +759,7 @@ async function readPdf(file){await loadPdfjs();
         if(!obj||obj.width*obj.height<40000)continue;const cv=document.createElement("canvas");cv.width=obj.width;cv.height=obj.height;const cx=cv.getContext("2d");
         if(obj.bitmap)cx.drawImage(obj.bitmap,0,0);else if(obj.data){const id=cx.createImageData(obj.width,obj.height),d=obj.data,n=obj.width*obj.height;
           if(obj.kind===3)id.data.set(d.subarray(0,n*4));else if(obj.kind===2){for(let i=0,j=0;i<n;i++,j+=3){id.data[i*4]=d[j];id.data[i*4+1]=d[j+1];id.data[i*4+2]=d[j+2];id.data[i*4+3]=255}}else continue;cx.putImageData(id,0,0)}else continue;
-        const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));if(!bl)continue;const info={sec:secNow,cap:""};bl.name="";bl.sec=secNow;bl.line=allP.length;bl._info=info;lastImg=info;blobs.push(bl)}catch(_){}}
+        const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));if(!bl)continue;const info={sec:secNow,cap:""};bl.name="";bl.sec=secNow;bl.line=allP.length-1;bl._info=info;lastImg=info;blobs.push(bl)}catch(_){}}
   }
   blobs.forEach((b,i)=>{b.name=b._info.cap||`imagen-${i+1}`});
   return{text:allP.join("\n"),tables:[],blobs,pdf:true}}
@@ -851,20 +851,22 @@ const GENL={c:/^(fecha|modalidad|tipo de charla|tipo|oficina responsable|oficina
 const isCapL=t=>/^(figura|fig\.|foto|imagen|cuadro|tabla)\s*\d/i.test(String(t).trim());
 function splitReports(kind,rd){const L=rd.text.split("\n"),N=L.map(nnL),an=[];N.forEach((l,i)=>{if(ANCH[kind](l))an.push(i)});
   if(an.length<2)return[rd];const st=[0];
-  for(let k=1;k<an.length;k++){const a=an[k],pv=an[k-1];let j=a;while(j-1>pv&&GENL[kind].test(N[j-1]))j--;
+  /* etiquetas que el primer informe pone antes de su título (ej.: Fecha, Actividad, Objetivo, Local): en los siguientes informes también van antes */
+  const key=l=>{const m=l.match(/^([^:]{1,45}):/);return m?m[1].trim():""},PRE=new Set(N.slice(0,an[0]).map(key).filter(Boolean));
+  const pre=l=>GENL[kind].test(l)||(key(l)&&PRE.has(key(l)));
+  for(let k=1;k<an.length;k++){const a=an[k],pv=an[k-1];let j=a;while(j-1>pv&&pre(N[j-1]))j--;
     if(j-1>pv){const h=L[j-1].trim();if(h&&!isCapL(h)&&!/^[^:]{1,45}:/.test(h)&&h.length<220&&(j<a||kind==="i"||/\d{1,2}\s*[\/.\-]\s*\d{1,2}/.test(h)))j--}
     st.push(j)}
-  return st.map((s0,k)=>{const e=k+1<st.length?st[k+1]:L.length,inR=x=>(x.line||0)>=s0&&(x.line||0)<e;
+  return st.map((s0,k)=>{const e=k+1<st.length?st[k+1]:L.length,inR=x=>Math.max(0,x.line??0)>=s0&&Math.max(0,x.line??0)<e;
     return{...rd,text:L.slice(s0,e).join("\n"),tables:(rd.tables||[]).filter(inR),blobs:(rd.blobs||[]).filter(inR),off:s0,end:e}})}
 /* documento Word propio de cada informe separado: su texto, sus tablas y sus imágenes, en el orden original */
 async function partDocx(part){await loadDocx();const D=docx,ch=[],L=part.text.split("\n"),off=part.off||0;
   const tbl=t=>{const cell=(v,b)=>new D.TableCell({children:[new D.Paragraph({children:[new D.TextRun({text:String(v??""),bold:b,size:18})]})]});
     ch.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},rows:[new D.TableRow({tableHeader:true,children:t.cols.map(c=>cell(c,true))}),...t.rows.map(rw=>new D.TableRow({children:t.cols.map((_,i)=>cell(rw[i]))}))]}));ch.push(new D.Paragraph(""))};
-  const at=async ln=>{for(const t of part.tables||[])if((t.line||0)===ln)tbl(t);
-    for(const b of part.blobs||[])if((b.line||0)===ln){const u=URL.createObjectURL(b),run=await imgRun(u);URL.revokeObjectURL(u);if(run)ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}))}};
-  for(let i=0;i<L.length;i++){await at(off+i);const t=L[i].trim();if(!t)continue;
-    ch.push(i===0?new D.Paragraph({text:t,heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}):new D.Paragraph({spacing:{after:120},children:[new D.TextRun(t)]}))}
-  await at(off+L.length);
+  const at=async ln=>{const ix=x=>Math.max(off-1,x.line??-1);for(const t of part.tables||[])if(ix(t)===ln)tbl(t);
+    for(const b of part.blobs||[])if(ix(b)===ln){const u=URL.createObjectURL(b),run=await imgRun(u);URL.revokeObjectURL(u);if(run)ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}))}};
+  await at(off-1);
+  for(let i=0;i<L.length;i++){const t=L[i].trim();if(t)ch.push(i===0?new D.Paragraph({text:t,heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}):new D.Paragraph({spacing:{after:120},children:[new D.TextRun(t)]}));await at(off+i)}
   return await D.Packer.toBlob(new D.Document({sections:[{children:ch}]}))}
 /* controla la lista de informes encontrados en un documento (uno por registro) */
 function multiDoc(kind,bar,{apply,clear,title}){let Q=null;
@@ -1031,7 +1033,7 @@ function byLabels(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boo
     if(!v){const acc=[];for(let j=i+1;j<lines.length&&!head(lines[j])&&acc.length<12;j++)acc.push(lines[j]);v=acc.join("\n")}
     if(v)o[h[0]]=v}
   if(o.sorteo)o.sorteo=/^no\b/i.test(o.sorteo)?"No":"Sí";
-  if(o.asistentes){const raw=o.asistentes,pm=raw.match(/(?:conformad[oa]s|compuest[oa]s|integrad[oa]s)\s+por\s+(.+)$/i);if(pm&&!o.perfil)o.perfil=pm[1].replace(/[.]$/,"");o.asistentes=(raw.match(/\d+/)||[""])[0]}
+  if(o.asistentes){const raw=o.asistentes,pm=raw.match(/(?:conformad[oa]s|compuest[oa]s|integrad[oa]s)\s+por\s+(.+)$/i);if(pm&&!o.perfil)o.perfil=pm[1].replace(/[.]$/,"");else if(!o.perfil){const pp=raw.match(/\d+\s*(?:asistentes|participantes|personas|agricultores|productores)?\s*\(([^)]{3,160})\)/i);if(pp)o.perfil=pp[1].trim()}o.asistentes=(raw.match(/\d+/)||[""])[0]}
   if(o.fecha)o.fecha=parseFecha(o.fecha)||o.fecha;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(o.fecha||"")){o.fecha="";for(const l of lines.slice(0,4)){const d=parseFecha(l);if(d){o.fecha=d;break}}}
   if(!o.fecha){for(const l of lines)if(/\bfecha\b|\brealizad[oa]\b|\bse llev[oó] a cabo\b/i.test(l)){const d=parseFecha(l);if(d){o.fecha=d;break}}}
