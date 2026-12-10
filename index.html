@@ -83,6 +83,8 @@ textarea{min-height:84px;resize:vertical}
 .multi .mch button.on{background:var(--green);color:#fff;border-color:var(--green)}.multi .mch button.ok{border-color:var(--green)}
 .multi .mch{flex-direction:column;flex-wrap:nowrap;align-items:stretch}.multi .mrow{display:flex;gap:6px;align-items:center;width:100%;min-width:0}.multi .mrow [data-k]{flex:1;min-width:0;text-align:left}
 .multi .mch button.dl1{flex:none;width:34px;height:30px;padding:0;display:grid;place-items:center;border-radius:8px;color:var(--green)}.multi .mch button.dl1:hover{background:var(--soft)}.multi .mch button.dl1 svg{width:16px;height:16px}
+[hidden]{display:none!important}
+.reprog{border-color:var(--gold,#e9c46a);background:color-mix(in srgb,var(--gold,#e9c46a) 10%,var(--card))}.rpbar{grid-column:1/-1;margin:0;font-size:14px}
 .okbar{background:var(--soft);border:1px solid var(--green);border-radius:12px;padding:12px 14px;margin-bottom:12px}.okbar b{font:700 16px Archivo}
 .code{display:inline-block;font:700 12px Archivo;background:var(--soft);color:var(--green);border-radius:6px;padding:1px 6px;margin-right:6px}
 .wbt{flex:1 1 100%}.wbh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.wbh .btn{flex:none;background:var(--field)}.btn.danger{color:var(--err);border-color:currentColor}.btn.danger.sure{background:var(--err);color:#fff}
@@ -176,13 +178,21 @@ dialog::backdrop{background:#0f2b19aa}
     <fieldset><legend><div class="sec"><i>i</i><h2>Datos generales</h2></div></legend>
       <label><span>Tipo de registro</span><select name="regTipo"><option value="CT">CT · Charla técnica</option><option value="CH">CH · Charla / capacitación a agricultores</option></select></label>
       <label><span>Código</span><input name="codigo" readonly class="codeOut" placeholder="Se asigna al guardar"><span class="help" id="codeHintC">La letra indica la modalidad: P presencial, C en campo, V virtual, M magistral.</span></label>
-      <label><span class="req">Fecha de la charla</span><input type="date" name="fecha"></label>
+      <label><span class="req" id="fechaLab">Fecha de la charla</span><input type="date" name="fecha"></label>
       <label><span class="req">Tipo de charla</span><select name="tipo"><option value="">Seleccionar</option><option value="Presencial">Presencial (auditorio / local)</option><option>En campo</option><option>Virtual</option><option>Magistral</option></select><span class="help">En campo: junto a los agricultores (escuela o día de campo, parcela, fundo). Presencial: auditorio, local o salón.</span></label>
       <label><span class="req">Oficina responsable</span><select name="oficina" id="oficinaSel"><option value="">Seleccionar</option><option>Arequipa</option><option>Chiclayo</option><option>Lima</option><option>Piura</option><option>Tarapoto</option><option>Trujillo</option></select><span class="help" id="ofHint">Se completa sola según el lugar (provincia y departamento) y el expositor, con base en las charlas ya registradas.</span></label>
       <label><span>Estado</span><select name="estado"><option value="">Seleccionar</option><option>Programada</option><option>Realizada</option><option>Reprogramada</option><option>Cancelada</option></select></label>
       <label><span>Cliente / tercero</span><input name="cliente" placeholder="Ej.: cooperativa, junta de usuarios, empresa"></label>
       <label><span>Distribuidor</span><input name="distribuidor" placeholder="Distribuidor que participó o auspició"></label>
       <label><span>N.º de liquidación / referencia</span><input name="liquidacion"><span class="help">En la integración, se vincularía automáticamente.</span></label>
+    </fieldset>
+    <fieldset id="fsReprog" class="reprog" hidden><legend><div class="sec"><i>!</i><h2 id="rpTitle">Reprogramación</h2></div></legend>
+      <p class="help rpbar" id="rpHelp"></p>
+      <label class="full"><span class="req" id="rpMotLab">Motivo del cambio</span><textarea name="motivo" rows="3" placeholder="Ej.: lluvias intensas impidieron llegar al local"></textarea></label>
+      <label class="rpN"><span>Nueva fecha</span><input type="date" name="nuevaFecha"></label>
+      <label class="rpN"><span>Nuevo lugar u hora (si cambia)</span><input name="nuevoLugar" placeholder="Ej.: mismo local, 9:00 a. m."></label>
+      <label class="full"><span>Quién pidió o decidió el cambio</span><input name="solicitante" placeholder="Ej.: distribuidor, agencia agraria, cliente, Molinos"></label>
+      <label class="full"><span>Observaciones</span><textarea name="obsReprog" rows="2" placeholder="Coordinaciones pendientes, avisos a los asistentes, etc."></textarea></label>
     </fieldset>
     <fieldset><legend><div class="sec"><i>1</i><h2>Título del evento</h2></div></legend>
       <label class="full"><span class="req">Título de la charla / evento</span><input name="titulo" placeholder="Ej.: Manejo nutricional en palto y fertilización para el llenado de fruto"></label>
@@ -227,30 +237,30 @@ dialog::backdrop{background:#0f2b19aa}
     <fieldset><legend><div class="sec"><i>7</i><h2>Objetivo</h2></div></legend>
       <label class="full"><span class="req">Objetivo</span><textarea name="objetivo" placeholder="Ej.: fortalecer capacidades de los productores y promocionar la línea de fertilizantes…"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>8</i><h2>Número de asistentes</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>8</i><h2>Número de asistentes</h2></div></legend>
       <label><span class="req">Número de asistentes</span><input type="number" min="1" inputmode="numeric" name="asistentes"></label>
       <label><span>Perfil de asistentes</span><input name="perfil" placeholder="Ej.: agricultores de la zona y autoridades locales"></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>9</i><h2>Productos promocionados</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>9</i><h2>Productos promocionados</h2></div></legend>
       <label class="full"><span class="req">Productos promocionados</span><textarea name="productos"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>10</i><h2>Preguntas de los asistentes</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>10</i><h2>Preguntas de los asistentes</h2></div></legend>
       <label class="full"><span>Preguntas de los asistentes</span><textarea name="preguntas" placeholder="Ej.: dosis por planta, diferencia entre nutrición edáfica y foliar…"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>11</i><h2>Impacto</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>11</i><h2>Impacto</h2></div></legend>
       <label class="full"><span class="req">Impacto</span><textarea name="impacto"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>12</i><h2>Comentarios</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>12</i><h2>Comentarios</h2></div></legend>
       <label class="full"><span>Comentarios</span><textarea name="comentarios"></textarea></label>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>13</i><h2>Otros</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>13</i><h2>Otros</h2></div></legend>
       <label class="full"><span class="req">Otros / materiales entregados</span><textarea name="materiales" placeholder="Ej.: gorros, libretas, lapiceros y trípticos"></textarea></label>
       <label class="chk full" style="justify-self:start"><input type="checkbox" name="sorteo" value="Sí">Se realizó un sorteo</label>
       <div class="lbl full" id="sorteoBox" hidden><span>Premios del sorteo</span>
         <p class="help">Un premio por fila: el objeto, quién lo ganó y su precio en soles.</p>
         <div id="tPremios"></div><p class="help" id="premTot"></p></div>
     </fieldset>
-    <fieldset><legend><div class="sec"><i>+</i><h2>Fotografías</h2></div></legend>
+    <fieldset class="onlyDone"><legend><div class="sec"><i>+</i><h2>Fotografías</h2></div></legend>
       <div class="lbl full" data-group="fotos"><span class="req">Fotografías</span>
         <p class="help">Adjunta de 1 a 3 fotos en JPG, PNG o WebP, de hasta 8 MB cada una. Si subiste el Word arriba, aquí aparecen las fotos que se tomaron de él.</p>
         <input type="file" id="fotos" accept=".jpg,.jpeg,.png,.webp" multiple>
@@ -599,9 +609,9 @@ async function exportResumen(btn,cRecs=compC,iRecs=compI,suffix=""){const old=bt
     const cm=codeMap().map,num=v=>{const x=parseFloat(String(v||"").replace(",","."));return isNaN(x)?dash(v):x};
     const prem=o=>o.sorteo==="Sí"?((o.premios?.rows||[]).map(r=>`${r[0]}${r[1]?` → ${r[1]}`:""}${r[2]?` (S/ ${r[2]})`:""}`).join("; ")||"Sí"):"No";
     const premT=o=>(o.premios?.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);
-    sheet("Charlas",["Mes","Número de charla","Código","Fecha","Nombre de la Charla","Personas capacitadas","Cultivos tratados","Expositor","Zona a la que ha sido dirigida","Expositor invitado","Oficina","Tipo","Latitud","Longitud","Altitud (msnm)","Sorteo (premio → ganador)","Valor premios (S/)"],[11.5,12.7,16,12.8,59.8,13,21.5,21.2,34.8,40,12,14,16,16,11,40,12],
+    sheet("Charlas",["Mes","Número de charla","Código","Fecha","Nombre de la Charla","Personas capacitadas","Cultivos tratados","Expositor","Zona a la que ha sido dirigida","Expositor invitado","Oficina","Tipo","Latitud","Longitud","Altitud (msnm)","Sorteo (premio → ganador)","Valor premios (S/)","Estado","Reprogramación / cancelación"],[11.5,12.7,16,12.8,59.8,13,21.5,21.2,34.8,40,12,14,16,16,11,40,12,14,44],
       cRecs.map(r=>({f:r.data?.fecha||"",o:r.data||{},id:r.id})),(x,n)=>{const o=x.o,inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
-        return[null,n,cm.get(x.id)||"-",dmy(o.fecha),dash(o.titulo),o.asistentes?+o.asistentes:"",dash(o.cultivo),dash([o.expMolinos,o.expOtros].filter(Boolean).join(" / ")),zona(o),dash(inv),dash(o.oficina),o.tipo==="Magistral"?"MAGISTRAL":o.tipo==="En campo"?"En campo":o.tipo||"",dash(o.latitud),dash(o.longitud),num(o.altitud),prem(o),premT(o)||""]},6);
+        return[null,n,cm.get(x.id)||"-",dmy(o.fecha),dash(o.titulo),o.asistentes?+o.asistentes:"",dash(o.cultivo),dash([o.expMolinos,o.expOtros].filter(Boolean).join(" / ")),zona(o),dash(inv),dash(o.oficina),o.tipo==="Magistral"?"MAGISTRAL":o.tipo==="En campo"?"En campo":o.tipo||"",dash(o.latitud),dash(o.longitud),num(o.altitud),prem(o),premT(o)||"",dash(o.estado),o.motivo||o.nuevaFecha?[o.motivo,o.nuevaFecha?"Nueva fecha: "+dmy(o.nuevaFecha):""].filter(Boolean).join(" · "):"-"]},6);
     sheet("Ensayos",["Mes","Número de ensayo","Código","Fecha de instalación","Título del ensayo","Fecha de conclusión","Cultivo","Autor(es)","Zona / localidad","Cliente / tercero","Sucursal","Estado","Tema","Latitud","Longitud","Altitud (msnm)"],[11.5,12.7,16,12.8,59.8,12.8,21.5,30,34.8,24,12,16,40,16,16,11],
       iRecs.map(r=>({f:r.data?.fechaInstalacion||"",o:r.data||{},id:r.id})),(x,n)=>{const o=x.o;
         return[null,n,cm.get(x.id)||"-",dmy(o.fechaInstalacion),dash(o.titulo),dmy(o.fechaConclusion)||"-",dash(o.cultivo),dash(o.autores),zona(o),dash(o.cliente),dash(o.sucursal),dash(o.estado),dash(o.tema||(o.temas||[]).join(", ")),dash(o.latitud),dash(o.longitud),num(o.altitud)]});
@@ -634,19 +644,21 @@ async function buildDocx(kind,r){await loadDocx();const D=docx,o=r.data||{},ch=[
   if(kind==="c"){const ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:(o.titulo||o.evento||"Charla técnica")+(o.fecha?` (${dd(o.fecha)})`:""),heading:D.HeadingLevel.HEADING_1,spacing:{after:200}}));
     if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
-    if(o.fecha)lab("Fecha",dd(o.fecha));
+    const rpm=({Reprogramada:"r",Cancelada:"x"})[o.estado]||"";
+    if(o.fecha)lab(rpm?"Fecha programada":"Fecha",dd(o.fecha));
+    if(rpm){lab("Estado",o.estado);lab(rpm==="x"?"Motivo de la cancelación":"Motivo del cambio",o.motivo);if(o.nuevaFecha)lab("Nueva fecha",dd(o.nuevaFecha));lab("Nuevo lugar u hora",o.nuevoLugar);lab("Pedido o decidido por",o.solicitante);lab("Observaciones",o.obsReprog)}
     ch.push(para([o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.tipo,o.oficina?"Oficina "+o.oficina:"",o.estado,o.cliente?"Cliente: "+o.cliente:"",o.distribuidor?"Distribuidor: "+o.distribuidor:""].filter(Boolean).join(" · "),{run:{italics:true,size:20}}));
     const tmw=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])];
     lab("1. Título del evento",o.titulo);lab("2. Organizador",o.organizadores);
     lab("3. Expositores",[[o.expMolinos,o.expOtros].filter(Boolean).join(", "),(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ")].filter(Boolean).join(" — Invitados: "));
     lab("4. Temas",[tmw.length?"Clasificación: "+tmw.join(", ")+".":"",o.cultivo?"Cultivo(s): "+o.cultivo+".":"",o.temasExpuestos||""].filter(Boolean).join("\n"));
     lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
-    lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
+    if(!rpm){lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
     lab("9. Productos promocionados",o.productos);lab("10. Preguntas de los asistentes",o.preguntas);lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
     lab("13. Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join(" "));
     if(o.sorteo==="Sí"&&o.premios?.rows?.length){ch.push(para("Premios del sorteo",{run:{bold:true}}));tbl(o.premios);const t=(o.premios.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);if(t)ch.push(para(`Valor total de los premios: S/ ${t.toFixed(2)}`,{run:{size:18}}))}
 
-    const ph=blobUrls(r.fotos);if(ph.length){h("Fotografías");await figs(ph,"Imagen")}}
+    const ph=blobUrls(r.fotos);if(ph.length){h("Fotografías");await figs(ph,"Imagen")}}}
   else{const im=k=>blobUrls(r.imgs?.[k]),ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
     ch.push(new D.Paragraph({text:o.titulo||"Informe de investigación",heading:D.HeadingLevel.HEADING_1,spacing:{after:160}}));
     if(o.codigo)ch.push(para("Código: "+o.codigo,{run:{bold:true,size:20,color:"173F26"}}));
@@ -1006,6 +1018,8 @@ function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))
   o.invitados=[...guests.children].map(g=>({n:g.querySelector('[data-g=n]').value.trim(),i:g.querySelector('[data-g=i]').value.trim()})).filter(g=>g.n);
   let mw="";try{mw=MC.active()?MC.cur().fname:""}catch(_){}o.word=mw||$("#word").files[0]?.name||"";
   if(o.sorteo==="Sí"){const t=readT($("#tPremios"));if(t.rows.length)o.premios=t}
+  if(RPM(o)){for(const k of ["asistentes","perfil","productos","preguntas","impacto","comentarios","materiales","premios"])delete o[k];o.sorteo="No";if(RPM(o)==="x"){delete o.nuevaFecha;delete o.nuevoLugar}}
+  else for(const k of ["motivo","nuevaFecha","nuevoLugar","solicitante","obsReprog"])delete o[k];
   return o}
 const PCOLS=["Objeto sorteado","Ganador(a)","Precio (S/)"],premTotal=o=>(o.premios?.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);
 function setPremios(rows){etable($("#tPremios"),PCOLS,rows||[],{fixedCols:true,ph:["Ej.: mochila","Nombre del ganador","Ej.: 45"]})}
@@ -1024,26 +1038,34 @@ function fill(o){f.reset();fotos.clear();guests.innerHTML="";f.elements.oficina.
 function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join(", "),inv=(o.invitados||[]).map(g=>g.n+(g.i?` (${g.i})`:"")).join("; ");
   const temas=[...(o.temas||[]),...(o.otrosTemas?[o.otrosTemas]:[])],ub=[o.distrito,o.provincia,o.departamento].filter(Boolean).join(", ");
   const n=(i,t,v)=>blk(`${i}. ${t}`,v),TL={Presencial:"Presencial","En campo":"En campo",Virtual:"Virtual",Magistral:"Magistral"};
-  const meta=[o.codigo,o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
-  const body=kvRows([["Fecha",esc(fmt(o.fecha))],["Modalidad",esc(TL[o.tipo]||o.tipo||"")],["Oficina",esc(o.oficina||"")],["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Liquidación",esc(o.liquidacion||"")]])
+  const meta=[o.codigo,o.regTipo==="CH"?"Charla / capacitación":"Charla técnica",RPM(o)?o.estado.toUpperCase():"",o.oficina&&"Oficina "+o.oficina,TL[o.tipo]||o.tipo,fmt(o.fecha)].filter(Boolean).map(esc).join(" · ");
+  const body=kvRows([[RPM(o)?"Fecha programada":"Fecha",esc(fmt(o.fecha))],["Modalidad",esc(TL[o.tipo]||o.tipo||"")],["Oficina",esc(o.oficina||"")],["Estado",esc(o.estado||"")],["Cliente / tercero",esc(o.cliente||"")],["Distribuidor",esc(o.distribuidor||"")],["Liquidación",esc(o.liquidacion||"")]])
+   +(RPM(o)?`<div class="blk"><h4>${RPM(o)==="x"?"Cancelación":"Reprogramación"}</h4>${kvRows([[RPM(o)==="x"?"Motivo de la cancelación":"Motivo del cambio",esc(o.motivo||"")],["Nueva fecha",esc(fmt(o.nuevaFecha))],["Nuevo lugar u hora",esc(o.nuevoLugar||"")],["Pedido o decidido por",esc(o.solicitante||"")],["Observaciones",esc(o.obsReprog||"")]])||`<p class="note">Falta indicar el motivo.</p>`}</div>`:"")
    +n(1,"Título del evento",o.titulo)+n(2,"Organizador",o.organizadores)
    +n(3,"Expositores",[exps,inv?"Invitados: "+inv:""].filter(Boolean).join("\n"))
    +n(4,"Temas",[temas.length?"Clasificación: "+temas.join(", "):"",o.cultivo?"Cultivo(s): "+o.cultivo:"",o.temasExpuestos||""].filter(Boolean).join("\n"))
    +n(5,"Sitio",[o.local,ub,o.latitud||o.longitud?"Coordenadas: "+[o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "):"",o.altitud?"Altitud: "+o.altitud+" msnm":""].filter(Boolean).join("\n"))
    +(mapUrl(o.latitud,o.longitud)?`<p class="note" style="margin-top:-6px"><a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver el sitio en el mapa</a></p>`:"")+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
-   +n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
+   +(RPM(o)?"":n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
    +n(9,"Productos promocionados",o.productos)+n(10,"Preguntas de los asistentes",o.preguntas)+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
    +n(13,"Otros",[o.materiales,o.sorteo==="Sí"&&!o.premios?.rows?.length?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
    +(o.sorteo==="Sí"&&o.premios?.rows?.length?`<div class="blk"><h4>Sorteo</h4>${htmlT(o.premios)}${premTotal(o)?`<p class="cap">Valor total de los premios: S/ ${premTotal(o).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>`:""}</div>`:"")
-   +pics(ph)+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
+   +pics(ph))+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
   return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||o.evento||"Nueva charla")}</h3></div>
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
-function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
+/* charla reprogramada o cancelada: formato corto (lo programado + motivo del cambio) */
+const RPM=o=>({Reprogramada:"r",Cancelada:"x"})[o?.estado]||"";
+const REQ_RP=["fecha","oficina","titulo","organizadores","local","departamento","provincia","distrito","motivo"];
+function setModo(){const m=RPM({estado:f.elements.estado.value});$("#fsReprog").hidden=!m;f.querySelectorAll(".onlyDone").forEach(x=>x.hidden=!!m);
+  $("#rpTitle").textContent=m==="x"?"Cancelación":"Reprogramación";$("#rpMotLab").textContent=m==="x"?"Motivo de la cancelación":"Motivo del cambio";
+  f.querySelectorAll(".rpN").forEach(x=>x.hidden=m!=="r");$("#fechaLab").textContent=m?"Fecha programada":"Fecha de la charla";
+  $("#rpHelp").textContent=m==="r"?"La charla no se realizó en la fecha prevista. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo del cambio; los puntos de resultados se ocultan.":m==="x"?"La charla no se realizó. Solo se registran los datos de lo que estaba programado (puntos 1 a 7) y el motivo de la cancelación.":""}
+function missing(o){if(RPM(o))return REQ_RP.filter(k=>!o[k]);const m=REQ.filter(k=>!o[k]);if(!o.temas.length)m.push("temas");if(!fotos.get().length&&!(S.mode==="db"&&!S.assets))m.push("fotos");if(!o.expMolinos&&!o.expOtros&&!o.invitados.length)m.push("expositores");return m}
 function render(){const o=data();
   {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
   {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
   {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
-  live.innerHTML=ficha(o,fotos.get().map(x=>x.url));const tot=REQ.length+3;$("#progC").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+  setModo();live.innerHTML=ficha(o,fotos.get().map(x=>x.url));const tot=RPM(o)?REQ_RP.length:REQ.length+3;$("#progC").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addGuest").onclick=()=>{addGuest();guests.lastChild.querySelector("input").focus()};
 $("#wordBtn").onclick=()=>$("#word").click();
@@ -1052,8 +1074,8 @@ $("#word").onchange=e=>{const w=e.target.files[0];if(w&&w.size>15*1024*1024){e.t
 const ws=(t,err)=>{const el=$("#wStatus");el.textContent=t;el.classList.toggle("err",!!err)};
 const OF=["Arequipa","Chiclayo","Lima","Piura","Tarapoto","Trujillo"],TI=["Presencial","En campo","Virtual","Magistral"],TE=TEMAS.map(t=>t[0]);
 const ESTC=["Programada","Realizada","Reprogramada","Cancelada"];
-const FIELDS={latitud:"latitud del lugar de la charla tal como aparece (ej.: 9°28'33'' S)",longitud:"longitud del lugar tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en msnm, solo el número",estado:"una de: "+ESTC.join(", ")+" (si la charla ya se dio, Realizada)",cliente:"cliente o tercero (cooperativa, empresa, junta) con quien se hizo la charla",cultivo:"cultivo(s) a los que se refiere la charla",evento:"evento: tipo o descripción del evento (ej.: escuela de campo dirigida a productores de palto); si no hay, el nombre del evento",fecha:"fecha de la charla en formato AAAA-MM-DD (si solo aparece día/mes, usa el año del documento)",preguntas:"preguntas de los asistentes",tipo:"una de: "+TI.join(", ")+". Usa Virtual SOLO si el documento dice que fue virtual o en línea (Zoom, Meet, Teams, webinar); Magistral si lo dice; En campo si fue en campo junto a los agricultores (escuela de campo, día de campo, parcela, fundo, chacra); Presencial si fue en auditorio, local, salón u otro recinto",oficina:"una de: "+OF.join(", "),liquidacion:"n.º de liquidación o referencia",objetivo:"objetivo de la charla",organizadores:"organizador(es)",distribuidor:"distribuidor que participó o auspició",local:"local o plataforma",departamento:"departamento del Perú, una de: "+DEPS.join(", "),provincia:"provincia",distrito:"distrito",temas:"lista con cero o más de: "+TE.join(" | "),otrosTemas:"otros temas que no encajan en la lista anterior",titulo:"título del evento o de la charla",expMolinos:"expositores de Molinos, separados por comas",expOtros:"otros expositores de Molinos",invitados:'lista de expositores invitados externos como objetos {"n":nombre,"i":institución}',asistentes:"número de asistentes, solo dígitos",perfil:"perfil de asistentes (quiénes asistieron)",temasExpuestos:"temas expuestos, uno por línea",productos:"productos promocionados",materiales:"otros / materiales entregados a los participantes",impacto:"impacto o resultados",comentarios:"comentarios u observaciones",sorteo:'"Sí" si hubo sorteo, "No" si dice que no hubo, "" si no lo menciona'};
-const LABELS={cliente:["cliente / tercero","cliente","tercero"],cultivo:["cultivo(s)","cultivos","cultivo"],estado:["estado de la charla","estado del evento","estado del ensayo","estado","situacion","situación"],evento:["evento","actividad","campaña"],fecha:["fecha de la charla","fecha del evento","fecha de realizacion","fecha de realización","fecha de ejecucion","fecha de ejecución","fecha","día","dia"],tipo:["tipo de charla","modalidad","tipo"],oficina:["oficina responsable","oficina"],liquidacion:["n.º de liquidación","nº de liquidación","liquidación","referencia"],objetivo:["objetivo","objetivos"],organizadores:["organizador(es)","organizadores","organizador","organizado por"],distribuidor:["distribuidor"],local:["local o plataforma","local","lugar","plataforma"],departamento:["departamento","región"],provincia:["provincia"],distrito:["distrito"],otrosTemas:["otros temas"],titulo:["título del evento","título de la charla","título","tema de la charla"],preguntas:["preguntas de los asistentes","preguntas"],expMolinos:["expositores de molinos","expositor de molinos","expositor(es)","expositores","expositor","ponente"],asistentes:["número de asistentes","n.º de asistentes","asistentes","participantes"],perfil:["perfil de asistentes","perfil"],temasExpuestos:["temas expuestos","temas tratados","contenido"],productos:["productos promocionados","productos"],materiales:["materiales entregados","materiales","otros"],impacto:["impacto","resultados"],comentarios:["comentarios","observaciones"],sorteo:["sorteo"]};
+const FIELDS={motivo:"si la charla fue reprogramada o cancelada: el motivo, tal como aparece",nuevaFecha:"si fue reprogramada: la nueva fecha en formato AAAA-MM-DD",solicitante:"si fue reprogramada o cancelada: quién lo pidió o decidió",latitud:"latitud del lugar de la charla tal como aparece (ej.: 9°28'33'' S)",longitud:"longitud del lugar tal como aparece (ej.: 78°18'23'' O)",altitud:"altitud en msnm, solo el número",estado:"una de: "+ESTC.join(", ")+" (si la charla ya se dio, Realizada)",cliente:"cliente o tercero (cooperativa, empresa, junta) con quien se hizo la charla",cultivo:"cultivo(s) a los que se refiere la charla",evento:"evento: tipo o descripción del evento (ej.: escuela de campo dirigida a productores de palto); si no hay, el nombre del evento",fecha:"fecha de la charla en formato AAAA-MM-DD (si solo aparece día/mes, usa el año del documento)",preguntas:"preguntas de los asistentes",tipo:"una de: "+TI.join(", ")+". Usa Virtual SOLO si el documento dice que fue virtual o en línea (Zoom, Meet, Teams, webinar); Magistral si lo dice; En campo si fue en campo junto a los agricultores (escuela de campo, día de campo, parcela, fundo, chacra); Presencial si fue en auditorio, local, salón u otro recinto",oficina:"una de: "+OF.join(", "),liquidacion:"n.º de liquidación o referencia",objetivo:"objetivo de la charla",organizadores:"organizador(es)",distribuidor:"distribuidor que participó o auspició",local:"local o plataforma",departamento:"departamento del Perú, una de: "+DEPS.join(", "),provincia:"provincia",distrito:"distrito",temas:"lista con cero o más de: "+TE.join(" | "),otrosTemas:"otros temas que no encajan en la lista anterior",titulo:"título del evento o de la charla",expMolinos:"expositores de Molinos, separados por comas",expOtros:"otros expositores de Molinos",invitados:'lista de expositores invitados externos como objetos {"n":nombre,"i":institución}',asistentes:"número de asistentes, solo dígitos",perfil:"perfil de asistentes (quiénes asistieron)",temasExpuestos:"temas expuestos, uno por línea",productos:"productos promocionados",materiales:"otros / materiales entregados a los participantes",impacto:"impacto o resultados",comentarios:"comentarios u observaciones",sorteo:'"Sí" si hubo sorteo, "No" si dice que no hubo, "" si no lo menciona'};
+const LABELS={motivo:["motivo del cambio","motivo de la reprogramacion","motivo de la reprogramación","motivo de la cancelacion","motivo de la cancelación","motivo","razon del cambio","razón del cambio","razon","razón","causa"],nuevaFecha:["nueva fecha","fecha reprogramada","reprogramada para"],solicitante:["solicitado por","solicitante","decidido por"],cliente:["cliente / tercero","cliente","tercero"],cultivo:["cultivo(s)","cultivos","cultivo"],estado:["estado de la charla","estado del evento","estado del ensayo","estado","situacion","situación"],evento:["evento","actividad","campaña"],fecha:["fecha de la charla","fecha del evento","fecha de realizacion","fecha de realización","fecha de ejecucion","fecha de ejecución","fecha","día","dia"],tipo:["tipo de charla","modalidad","tipo"],oficina:["oficina responsable","oficina"],liquidacion:["n.º de liquidación","nº de liquidación","liquidación","referencia"],objetivo:["objetivo","objetivos"],organizadores:["organizador(es)","organizadores","organizador","organizado por"],distribuidor:["distribuidor"],local:["local o plataforma","local","lugar","plataforma"],departamento:["departamento","región"],provincia:["provincia"],distrito:["distrito"],otrosTemas:["otros temas"],titulo:["título del evento","título de la charla","título","tema de la charla"],preguntas:["preguntas de los asistentes","preguntas"],expMolinos:["expositores de molinos","expositor de molinos","expositor(es)","expositores","expositor","ponente"],asistentes:["número de asistentes","n.º de asistentes","asistentes","participantes"],perfil:["perfil de asistentes","perfil"],temasExpuestos:["temas expuestos","temas tratados","contenido"],productos:["productos promocionados","productos"],materiales:["materiales entregados","materiales","otros"],impacto:["impacto","resultados"],comentarios:["comentarios","observaciones"],sorteo:["sorteo"]};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^\s*\d{1,2}\s*[.)\-–]\s*/,"").replace(/\s+/g," ").trim();
 function byLabels(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),o={},all=[];
   for(const [k,ls] of Object.entries(LABELS))for(const l of ls)all.push([k,norm(l)]);all.sort((a,b)=>b[1].length-a[1].length);
@@ -1075,7 +1097,7 @@ function clean(o){const r={};for(const k of Object.keys(FIELDS)){let v=o?.[k];
     if(k==="invitados"){v=Array.isArray(v)?v.map(g=>({n:String(g?.n||"").trim(),i:String(g?.i||"").trim()})).filter(g=>g.n):[];if(v.length)r.invitados=v;continue}
     if(v==null)continue;v=String(v).trim();if(!v)continue;
     if(k==="tipo"&&!TI.includes(v))continue;if(k==="estado"&&!ESTC.includes(v))continue;if(k==="oficina"&&!OF.includes(v))continue;if(k==="departamento"&&!DEPS.includes(v))continue;
-    if(k==="fecha"&&!/^\d{4}-\d{2}-\d{2}$/.test(v)){v=parseFecha(v);if(!v)continue}if(k==="asistentes"&&!/^\d+$/.test(v))continue;if(k==="sorteo"&&!["Sí","No"].includes(v))continue;r[k]=v}
+    if((k==="fecha"||k==="nuevaFecha")&&!/^\d{4}-\d{2}-\d{2}$/.test(v)){v=parseFecha(v);if(!v)continue}if(k==="asistentes"&&!/^\d+$/.test(v))continue;if(k==="sorteo"&&!["Sí","No"].includes(v))continue;r[k]=v}
   return r}
 /* tipo: virtual solo si el documento lo dice; en campo si fue con los agricultores en su parcela; si no, presencial (auditorio, local) */
 const tipoDe=text=>/\b(virtual|virtualmente|en\s+l[ií]nea|online|zoom|google\s+meet|meet\.google|microsoft\s+teams|teams|webinar|webinario|transmisi[oó]n\s+en\s+vivo|facebook\s+live)\b/i.test(text)?"Virtual"
@@ -1134,8 +1156,13 @@ async function applyC(rd){{
       const bl=byLabels(text);for(const [k,v] of Object.entries(bl))if(v&&(!o[k]||(Array.isArray(o[k])&&!o[k].length)))o[k]=v;
       const pf=parseFecha(o.fecha);o.fecha=/^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha||""))?o.fecha:(pf||bl.fecha||"")}
     if(!o.tipo)o.tipo=tipoDe(text);
-    {const es=estadoDe("c",o.estado,text,o.fecha,String(o.asistentes||"").match(/\d+/)?.[0]);if(es)o.estado=es;else delete o.estado;
-      if(es==="Reprogramada"){const nt=reprogNota(text);if(nt&&!String(o.comentarios||"").includes(nt))o.comentarios=[nt,o.comentarios].filter(Boolean).join("\n")}}
+    {const lab0=o.estado||"";const es=estadoDe("c",o.estado,text,o.fecha,String(o.asistentes||"").match(/\d+/)?.[0]);if(es)o.estado=es;else delete o.estado;
+      if(es==="Reprogramada"||es==="Cancelada"){
+        if(o.nuevaFecha&&!/^\d{4}-\d{2}-\d{2}$/.test(o.nuevaFecha))o.nuevaFecha=parseFecha(o.nuevaFecha)||"";
+        if(es==="Reprogramada"&&!o.nuevaFecha){const nt=reprogNota(text).match(/(\d{2})\/(\d{2})\/(\d{4})/);if(nt)o.nuevaFecha=`${nt[3]}-${nt[2]}-${nt[1]}`}
+        if(!o.motivo){const src=[lab0,...String(text).split("\n").filter(l=>/reprogram|posterg|aplaz|cancel|suspend/i.test(l))].filter(Boolean).join(" ");
+          const mm=src.match(/\b(?:por|debido a|a causa de|por motivo de|ya que|porque)\s+([^.;\n]{4,160})/i);if(mm)o.motivo=mm[1].replace(/^(el|la|los|las)\s+/i,m=>m).trim().replace(/^./,c=>c.toUpperCase())}}
+      else{delete o.motivo;delete o.nuevaFecha;delete o.solicitante}}
     {const c=coordsFrom(text);for(const k of ["latitud","longitud","altitud"])if(!o[k]&&c[k])o[k]=c[k]}
     if(!o.cultivo){const c=cultivosDe([o.titulo,o.evento,o.objetivo,o.temasExpuestos,o.productos].filter(Boolean).join(" ")||text);if(c.length)o.cultivo=c.join(", ")}
     let n=applyAuto(clean(o));
