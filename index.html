@@ -1440,9 +1440,9 @@ $("#rOut").addEventListener("click",e=>{const cb=e.target.closest("[data-sel]");
   const b=e.target.closest("[data-s]");if(b){const k=b.dataset.s;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k.startsWith("fecha")||k==="anio"?-1:1}render();return}
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
-/* exportaciones: siempre de la más antigua (1) a la más reciente (N) */
+/* exportaciones: siempre de la más antigua a la más reciente (fecha y, si empatan, código) */
 const chrono=list=>list.slice().sort((a,b)=>String(a.fecha||"9999").localeCompare(String(b.fecha||"9999"))||String(a.codigo||"").localeCompare(String(b.codigo||""),undefined,{numeric:true}));
-const aoa=list=>[["N°",...COLS.map(c=>c[1])],...chrono(list).map((x,i)=>[i+1,...COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"||k==="altitud"?(x[k]&&!isNaN(+x[k])?+x[k]:x[k]||""):x[k])])];
+const aoa=list=>[COLS.map(c=>c[1]),...chrono(list).map(x=>COLS.map(([k])=>k==="fecha"||k==="fechaFin"?dd(x[k]):k==="anio"||k==="asistentes"||k==="altitud"?(x[k]&&!isNaN(+x[k])?+x[k]:x[k]||""):x[k]))];
 /* elimina de una vez los registros que se ven (ej.: buscar «Ana Torres» y eliminar); pide un segundo clic */
 {let armed=null;const b=$("#rDel");
   b.onclick=async()=>{const pick=[...SEL].map(key=>{const [k,...r]=key.split(":"),id=r.join(":");return{k,id,rec:(k==="c"?compC:compI).find(x=>x.id===id)}}).filter(x=>x.rec);
@@ -1462,7 +1462,7 @@ $("#rCopy").onclick=()=>{const t=aoa(cur).map(r=>r.map(v=>String(v).replace(/[\t
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
 $("#rXlsx").onclick=async()=>{const btn=$("#rXlsx");if(!cur.length){toast("#toastR","No hay registros para descargar.");return}btn.disabled=true;
   try{await loadXLSX();const wb=XLSX.utils.book_new(),data=aoa(cur),ws=XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"]=[{wch:6},...COLS.map(([k,t])=>({wch:Math.min(50,Math.max(t.length,...cur.map(x=>String(x[k]||"").length))+2)}))];ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length-1,c:COLS.length}})};
+    ws["!cols"]=COLS.map(([k,t])=>({wch:Math.min(50,Math.max(t.length,...cur.map(x=>String(x[k]||"").length))+2)}));ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length-1,c:COLS.length-1}})};
     XLSX.utils.book_append_sheet(wb,ws,"Registros");
     const g=$("#rGroup").value;if(g){const gs=groups(cur,g).map(([k,l])=>[glabel(g,k),l.length,l.filter(x=>x.k==="c").length,l.filter(x=>x.k==="i").length,l.reduce((a,x)=>a+(+x.asistentes||0),0)]);
       const name=$("#rGroup").selectedOptions[0].textContent;const s2=XLSX.utils.aoa_to_sheet([[name,"Registros","Charlas","Investigaciones","Asistentes"],...gs]);s2["!cols"]=[{wch:40},{wch:10},{wch:10},{wch:15},{wch:12}];XLSX.utils.book_append_sheet(wb,s2,("Resumen por "+name).slice(0,31))}
