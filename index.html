@@ -134,6 +134,8 @@ dialog::backdrop{background:#0f2b19aa}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;flex-wrap:wrap}
 .filters{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .filters .q{grid-column:1/-1}
+.filters .more{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px;border-top:1px dashed var(--line);padding-top:12px}.filters .more[hidden]{display:none}
+.filters .moreBtn{display:flex;align-items:flex-end}.filters .moreBtn .btn{width:100%;min-height:40px;white-space:nowrap;padding-top:6px;padding-bottom:6px}
 .filters label{font-size:13px}.filters select,.filters input{min-height:40px;padding:8px 10px;font-size:15px}
 .rbar{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .stats{display:flex;gap:8px;flex-wrap:wrap}.stats span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px}.stats b{font-variant-numeric:tabular-nums}
@@ -419,6 +421,9 @@ dialog::backdrop{background:#0f2b19aa}
   <div class="filters" id="rFilters">
     <label class="q">Buscar<input type="search" id="rQ" placeholder="Título, expositor, lugar, cliente, cultivo, parámetro…"></label>
     <label>Tipo<select id="fTipo"><option value="">Todos</option><option value="Charla">Charlas</option><option value="Investigación">Investigaciones</option></select></label>
+    <label>Registrado por<select id="fRegPor"></select></label>
+    <div class="moreBtn"><button type="button" class="btn" id="rMoreBtn" aria-expanded="false" aria-controls="rMore">Más filtros ▾</button></div>
+    <div class="more" id="rMore" hidden>
     <label>Año<select id="fAnio"></select></label>
     <label>Mes<select id="fMes"></select></label>
     <label>Expositor<select id="fExpo"></select></label>
@@ -427,7 +432,8 @@ dialog::backdrop{background:#0f2b19aa}
     <label>Sucursal<select id="fSuc"></select></label>
     <label>Estado<select id="fEstado"></select></label>
     <label>Cultivo<select id="fCultivo"></select></label>
-    <label>Organizar por<select id="rGroup"><option value="">Sin agrupar</option><option value="expo">Expositor</option><option value="tema">Tema</option><option value="anio">Año</option><option value="mes">Mes</option><option value="fecha">Fecha</option><option value="lugar">Lugar</option><option value="suc">Sucursal</option><option value="tipo">Tipo</option></select></label>
+    <label>Organizar por<select id="rGroup"><option value="">Sin agrupar</option><option value="expo">Expositor</option><option value="tema">Tema</option><option value="anio">Año</option><option value="mes">Mes</option><option value="fecha">Fecha</option><option value="lugar">Lugar</option><option value="suc">Sucursal</option><option value="tipo">Tipo</option><option value="reg">Registrado por</option></select></label>
+    </div>
   </div>
   <div class="rbar"><div class="stats" id="rStats"></div><div class="actions"><button class="btn" type="button" id="rClear">Limpiar filtros</button><span class="toast" id="toastR" role="status"></span></div></div>
   <div class="rwrap" id="rOut"></div>
@@ -1536,7 +1542,7 @@ function rows(){const out=[];
   for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);
     x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha),x.regPor].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
-const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"]};
+const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"],fRegPor:["regPor","Todos"]};
 function options(all){for(const [id,[key,lbl]] of Object.entries(F)){const sel=$("#"+id),cur=sel.value,set=new Set();
     all.forEach(x=>{const v=x[key];(Array.isArray(v)?v:[v]).forEach(y=>{if(y)set.add(y)})});
     let vals=[...set];vals=key==="mes"?MESES.filter(m=>set.has(m)):key==="anio"?vals.sort().reverse():vals.sort((a,b)=>a.localeCompare(b,"es"));
@@ -1546,7 +1552,7 @@ function filtered(all){const q=$("#rQ").value.toLowerCase().normalize("NFD").rep
   return all.filter(x=>{if(tipo&&x.tipo!==tipo)return false;if(q.some(w=>!x.hay.includes(w)))return false;
     for(const [id,[key]] of Object.entries(F)){const v=$("#"+id).value;if(!v)continue;const xv=x[key];if(Array.isArray(xv)?!xv.includes(v):xv!==v)return false}return true})
    .sort((a,b)=>{const A=a[sortK]??"",B=b[sortK]??"";if(sortK==="asistentes"||sortK==="anio")return((+A||0)-(+B||0))*sortD;if(sortK==="mes")return(a.mesN-b.mesN)*sortD;if(sortK==="regFecha")return String(a.regIso).localeCompare(String(b.regIso))*sortD;return String(A).localeCompare(String(B),"es")*sortD})}
-const GK={expo:x=>x.expList,tema:x=>x.temaList,anio:x=>[x.anio],mes:x=>[x.fecha?x.fecha.slice(0,7):""],fecha:x=>[x.fecha],lugar:x=>[x.lugarKey],suc:x=>[x.suc],tipo:x=>[x.tipo]};
+const GK={expo:x=>x.expList,tema:x=>x.temaList,anio:x=>[x.anio],mes:x=>[x.fecha?x.fecha.slice(0,7):""],fecha:x=>[x.fecha],lugar:x=>[x.lugarKey],suc:x=>[x.suc],tipo:x=>[x.tipo],reg:x=>[x.regPor]};
 const glabel=(g,k)=>!k?SIN:g==="mes"?`${MESES[+k.slice(5,7)-1]} ${k.slice(0,4)}`:g==="fecha"?dd(k):k;
 function groups(list,g){if(!g)return[["",list]];const m=new Map();
   list.forEach(x=>{let ks=GK[g](x).filter(Boolean);if(!ks.length)ks=[""];ks.forEach(k=>{if(!m.has(k))m.set(k,[]);m.get(k).push(x)})});
@@ -1563,7 +1569,13 @@ function render(){const all=rows();options(all);const list=filtered(all);cur=lis
   if(!list.length){$("#rOut").innerHTML='<p class="empty">Ningún registro coincide con los filtros.</p>';return}
   $("#rOut").innerHTML=groups(list,g).map(([k,l])=>(g?`<h3 class="grp">${esc(glabel(g,k))} <small>${l.length} registro${l.length===1?"":"s"}</small></h3>`:"")+table(l)).join("");selUI()}
 $("#rFilters").addEventListener("input",render);$("#rFilters").addEventListener("change",render);
-$("#rClear").onclick=()=>{$("#rQ").value="";document.querySelectorAll("#rFilters select").forEach(s=>s.value="");render()};
+$("#rClear").onclick=()=>{$("#rQ").value="";document.querySelectorAll("#rFilters select").forEach(s=>s.value="");moreOpen(false);render()};
+/* filtros secundarios: plegados; se abren con «Más filtros» o al elegir un tipo */
+function moreOpen(on){const m=$("#rMore"),b=$("#rMoreBtn");m.hidden=!on;b.setAttribute("aria-expanded",String(on));moreLbl()}
+function moreLbl(){const n=[...$("#rMore").querySelectorAll("select")].filter(s=>s.value).length,open=!$("#rMore").hidden;$("#rMoreBtn").textContent=(open?"Menos filtros":"Más filtros")+(n?` (${n})`:"")+(open?" ▴":" ▾");$("#rMoreBtn").title=n?`${n} filtro(s) activo(s) en esta sección`:""}
+$("#rMoreBtn").onclick=()=>moreOpen($("#rMore").hidden);
+$("#fTipo").addEventListener("change",e=>{if(e.target.value)moreOpen(true)});
+$("#rFilters").addEventListener("change",moreLbl);
 $("#rOut").addEventListener("click",e=>{const cb=e.target.closest("[data-sel]");if(cb){e.stopPropagation();if(cb.checked)SEL.add(cb.dataset.sel);else SEL.delete(cb.dataset.sel);selUI();return}
   if(e.target.closest("td.selc"))return;const d=e.target.closest("[data-dl]");if(d){const tr=d.closest("tr[data-id]"),list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)downloadRec(tr.dataset.k,r,d.dataset.dl,d);return}
   const b=e.target.closest("[data-s]");if(b){const k=b.dataset.s;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k.startsWith("fecha")||k==="anio"?-1:1}render();return}
