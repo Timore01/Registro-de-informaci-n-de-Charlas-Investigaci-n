@@ -659,8 +659,8 @@ const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?
 const canDel=r=>S.mode!=="db"||S.canEdit||(r.autor&&r.autor===S.me);
 
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
-  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="orig">Original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
-  $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&(a==="word"||a==="orig"))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
+  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
+  $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&(a==="word"||a==="orig"||a==="ver"))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
     if(a==="copy")navigator.clipboard?.writeText($("#dBody").innerText).then(()=>e.target.textContent="Copiado",()=>e.target.textContent="No se pudo copiar")};
   if(!dlg.open)dlg.showModal()}
 
@@ -773,8 +773,24 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
   ch.push(para(`Generado desde el registro de charlas técnicas e investigaciones · ${new Date().toLocaleDateString("es-PE")}`,{run:{size:16,color:"888888",italics:true},spacing:{before:300}}));
   const doc=new D.Document({styles:WSTY,sections:[{properties:{},children:ch}]});
   return D.Packer.toBlob(doc)}
+async function origBlob(og){if(!og?.id)return null;return og.id.startsWith("l_")?await LDB.get(og.id):og.id.startsWith("f_")?await S.assets?.get(og.id):await (await fetch("/_blob/"+og.id)).blob()}
+let VURL=null;
+/* ver el documento original dentro de la página: PDF tal cual, Word convertido a texto con sus imágenes */
+async function viewOriginal(kind,r,btn){const og=r.original,old=btn?.textContent;if(!og?.id)return;if(btn){btn.disabled=true;btn.textContent="Abriendo…"}
+  try{const blob=await origBlob(og);if(!blob)throw 0;if(VURL)URL.revokeObjectURL(VURL);VURL=null;const name=og.name||"Documento original";let body;
+    if(/\.pdf$/i.test(name)||blob.type==="application/pdf"){VURL=URL.createObjectURL(new Blob([blob],{type:"application/pdf"}));body=`<iframe src="${VURL}" title="${esc(name)}" style="width:100%;height:72vh;border:1px solid #cdd9d1;border-radius:8px"></iframe>`}
+    else if(window.mammoth&&/\.docx$/i.test(name)){const out=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
+      const t=document.createElement("template");t.innerHTML=out.value;t.content.querySelectorAll("script,iframe,object,embed,link,style").forEach(n=>n.remove());
+      t.content.querySelectorAll("*").forEach(n=>{for(const a of [...n.attributes])if(/^on/i.test(a.name)||(a.name==="href"&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)});
+      const d=document.createElement("div");d.append(t.content);body=`<div class="origView" style="max-height:72vh;overflow:auto;border:1px solid #cdd9d1;border-radius:8px;padding:18px 22px;background:#fff;line-height:1.5">${d.innerHTML}</div><p class="who">Vista simplificada del Word: el formato exacto se ve al descargarlo.</p>`}
+    else throw 0;
+    dlgMode="orig";$("#dTitle").textContent=name;$("#dBody").innerHTML=body;
+    $("#dAct").innerHTML='<button class="btn" type="button" data-a="dl">Descargar</button><button class="btn" type="button" data-a="back">Volver a la ficha</button><button class="btn pri" type="button" data-a="close">Cerrar</button>';
+    $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(a==="dl")downloadRec(kind,r,"orig",e.target);if(a==="back")openRec(kind,r)};
+    if(!dlg.open)dlg.showModal();if(btn)btn.textContent=old}
+  catch(_){if(btn)btn.textContent="No se pudo abrir"}finally{if(btn)setTimeout(()=>{btn.disabled=false;btn.textContent=old},1800)}}
 async function downloadRec(kind,r,what,btn){const old=btn?.textContent;if(btn){btn.disabled=true;btn.textContent="Preparando…"}
-  try{if(what==="orig"){const og=r.original;if(!og?.id)throw 0;let blob=og.id.startsWith("l_")?await LDB.get(og.id):og.id.startsWith("f_")?await S.assets?.get(og.id):await (await fetch("/_blob/"+og.id)).blob();if(!blob)throw 0;await saveBlob(og.name||"documento-original",blob)}
+  if(what==="ver")return viewOriginal(kind,r,btn);try{if(what==="orig"){const og=r.original;if(!og?.id)throw 0;let blob=await origBlob(og);if(!blob)throw 0;await saveBlob(og.name||"documento-original",blob)}
     else{await ensureFiles(recFileIds(r));const blob=await buildDocx(kind,r);await saveBlob(fileName((kind==="c"?"Charla-":"Ensayo-")+(r.data?.titulo||""))+".docx",blob)}
     if(btn)btn.textContent="Descargado"}
   catch(e){if(btn)btn.textContent=e?.code==="declined"?"Cancelado":"No se pudo"}
@@ -1502,7 +1518,7 @@ function groups(list,g){if(!g)return[["",list]];const m=new Map();
   const ent=[...m.entries()];ent.sort((a,b)=>!a[0]?1:!b[0]?-1:["anio","mes","fecha"].includes(g)?b[0].localeCompare(a[0]):a[0].localeCompare(b[0],"es"));return ent}
 const cell=(x,k)=>{const v=x[k];if(k==="tipo")return`<span class="badge ${x.k}">${esc(v)}</span>`;if(k==="fecha"||k==="fechaFin")return esc(dd(v));return esc(v)};
 function table(list){return`<div class="tscroll"><table class="rt"><thead><tr><th scope="col" class="selc"><span style="display:block;padding:10px" title="Marca los registros que quieras eliminar">✓</span></th><th scope="col"><span style="display:block;padding:10px">Descargar</span></th>${COLS.map(([k,t])=>`<th scope="col" aria-sort="${sortK===k?(sortD>0?"ascending":"descending"):"none"}"><button type="button" data-s="${k}">${esc(t)}${sortK===k?(sortD>0?" ▲":" ▼"):""}</button></th>`).join("")}</tr></thead>
-  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="orig" title="${esc(x.rec.original.name||"Documento original")}">Original</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="ver" title="Ver ${esc(x.rec.original.name||"el documento original")}">Ver</button><button type="button" class="mini" data-dl="orig" title="Descargar ${esc(x.rec.original.name||"el documento original")}">Original</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 let cur=[];const SEL=new Set();
 function selUI(){const b=$("#rDel");if(b.classList.contains("sure"))return;const n=[...SEL].filter(k=>{const [t,...r]=k.split(":");return(t==="c"?compC:compI).some(x=>x.id===r.join(":"))}).length;b.disabled=!n;b.textContent=`Eliminar seleccionados (${n})`}
 function render(){const all=rows();options(all);const list=filtered(all);cur=list;const g=$("#rGroup").value;
