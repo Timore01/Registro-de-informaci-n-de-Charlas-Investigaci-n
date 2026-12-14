@@ -434,6 +434,11 @@ dialog::backdrop{background:#0f2b19aa}
 <button class="btn pri" type="submit" id="fbGo">Entrar</button>
 <button class="lnk" type="button" id="fbReset">¿Olvidaste tu contraseña?</button>
 <p style="font-size:12.5px">¿No tienes cuenta? Pídela al administrador del registro.</p>
+</form><form class="fbBox" id="fbNameF" novalidate hidden>
+<h2>¿Cómo te llamas?</h2><p>Tu nombre aparecerá en los registros que subas, junto con la fecha y la hora. Solo se pide una vez.</p>
+<label>Nombre y apellido<input type="text" id="fbNom" autocomplete="name" required></label>
+<div class="err" id="fbNomErr" role="alert"></div>
+<button class="btn pri" type="submit">Guardar y continuar</button>
 </form></div>
 <dialog id="dlg"><div class="dh"><h2 id="dTitle">Ficha del compendio</h2><div class="actions" id="dAct"></div></div><div class="db" id="dBody"></div></dialog>
 
@@ -562,7 +567,8 @@ function setMode(m,txt){S.mode=m;const el=$("#modo");el.classList.toggle("on",m=
     ?"Los registros y las imágenes se guardan en el compendio compartido de la organización. Los borradores quedan solo en este navegador."
     :"Modo local: los datos se guardan solo en este navegador y las imágenes no se conservan entre visitas."+(window.claude?" Inicia sesión en Claude para usar el compendio compartido.":""))}
 function useLocal(txt){seedLocalHist();compC=(load(KC)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);compI=(load(KI)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);setMode("local",txt);updCount();refreshReport();loadLocalFiles().then(refreshReport)}
-const unpack=d=>{const x=d.data();let data={};try{data=JSON.parse(x.json||"{}")}catch(_){}return{id:d.id,data,fotos:x.fotos||[],imgs:x.imgs||{},original:x.original||null,autor:x.autor||null,creado:x.creado||"",actualizado:x.actualizado||""}};
+const unpack=d=>{const x=d.data();let data={};try{data=JSON.parse(x.json||"{}")}catch(_){}return{id:d.id,data,fotos:x.fotos||[],imgs:x.imgs||{},original:x.original||null,autor:x.autor||null,autorNombre:x.autorNombre||"",editorNombre:x.editorNombre||"",creado:x.creado||"",actualizado:x.actualizado||""}};
+const fechaHora=iso=>{if(!iso)return"";const d=new Date(iso);if(isNaN(d))return"";return d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false})};
 /* ---------- Firebase (versión de GitHub): compendio compartido con inicio de sesión ---------- */
 const FB_CFG={apiKey:"AIzaSyC972VQxnOtVzdjwxYCxQkrmpgYHT9jxCU",authDomain:"informacion-charlasmolinos.firebaseapp.com",projectId:"informacion-charlasmolinos",storageBucket:"informacion-charlasmolinos.firebasestorage.app",messagingSenderId:"568566524751",appId:"1:568566524751:web:d46020a0fb5635b555f33a"};
 const FB_ADMIN="timoteore@molicom.com.pe",FB_V="13.5.0";let UNSUB=[];
@@ -587,6 +593,11 @@ async function loadFirebase(){for(const m of ["app","auth","firestore"]){
   try{await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}-compat.js`)}catch(_){await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${FB_V}/firebase-${m}-compat.js`)}}}
 function fbMsg(e){const c=e?.code||"";return c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")||c.includes("invalid-email")?"Correo o contraseña incorrectos."
   :c.includes("too-many-requests")?"Demasiados intentos. Espera unos minutos o restablece tu contraseña.":c.includes("user-disabled")?"Esta cuenta está desactivada.":c.includes("network")?"Sin conexión. Revisa tu internet.":"No se pudo iniciar sesión. Inténtalo de nuevo."}
+/* la primera vez que alguien entra, se le pide su nombre para firmar sus registros */
+function askName(u,fs){return new Promise(ok=>{const box=$("#fbLogin"),f1=$("#fbForm"),f2=$("#fbNameF"),inp=$("#fbNom"),er=$("#fbNomErr");
+  f1.hidden=true;f2.hidden=false;box.hidden=false;inp.value="";setTimeout(()=>inp.focus(),50);
+  f2.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim().replace(/\s+/g," ");if(v.length<3||!/\s/.test(v)){er.textContent="Escribe tu nombre y apellido.";return}
+    er.textContent="";try{await u.updateProfile?.({displayName:v})}catch(_){}f2.hidden=true;f1.hidden=false;box.hidden=true;ok(v)}})}
 async function initFirebase(){
   try{await loadFirebase()}catch(_){useLocal("Modo local · no se pudo conectar con el compendio");return}
   const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CFG),auth=firebase.auth(),fs=firebase.firestore();
@@ -600,16 +611,18 @@ async function initFirebase(){
   $("#fbOut").onclick=()=>auth.signOut();
   auth.onAuthStateChanged(async u=>{UNSUB.forEach(f=>{try{f()}catch(_){}});UNSUB=[];
     if(!u){S.db=null;S.assets=null;S.user=null;S.me=null;S.canEdit=false;compC=[];compI=[];updCount();refreshReport();
-      $("#fbOut").hidden=true;setMode("init","Inicia sesión");box.hidden=false;setTimeout(()=>$("#fbMail").focus(),50);return}
+      $("#fbOut").hidden=true;setMode("init","Inicia sesión");$("#fbNameF").hidden=true;$("#fbForm").hidden=false;box.hidden=false;setTimeout(()=>$("#fbMail").focus(),50);return}
     box.hidden=true;err.textContent="";err.style.color="";$("#fbOut").hidden=false;$("#fbOut").title="Cerrar sesión ("+u.email+")";
     S.me=u.uid;S.canEdit=(u.email||"").toLowerCase()===FB_ADMIN;
-    const nm=u.displayName||u.email;try{await fs.collection("usuarios").doc(u.uid).set({email:u.email,name:nm,visto:new Date().toISOString()},{merge:true})}catch(_){}
-    S.user={id:async()=>u.uid,canEdit:async()=>S.canEdit,profiles:async ids=>{const o={};await Promise.all(ids.map(async id=>{try{const d=await fs.collection("usuarios").doc(id).get();if(d.exists)o[id]={name:d.data().name||d.data().email}}catch(_){}}));return o}};
+    let nom="";try{const d=await fs.collection("usuarios").doc(u.uid).get();nom=(d.exists&&d.data().nombre)||u.displayName||""}catch(_){}
+    if(!nom){nom=await askName(u,fs)}
+    S.myName=nom;try{await fs.collection("usuarios").doc(u.uid).set({email:u.email,nombre:nom,name:nom,visto:new Date().toISOString()},{merge:true})}catch(_){}
+    S.user={id:async()=>u.uid,canEdit:async()=>S.canEdit,profiles:async ids=>{const o={};await Promise.all(ids.map(async id=>{try{const d=await fs.collection("usuarios").doc(id).get();if(d.exists)o[id]={name:d.data().nombre||d.data().name||d.data().email}}catch(_){}}));return o}};
     startShared(fs,fbFiles(fs))})}
 async function initShared(){
   if(!window.claude?.use){if(FB_CFG&&location.protocol.startsWith("http"))return initFirebase();useLocal();return}
   const [db,assets,user]=await Promise.all(["db","assets","user"].map(n=>window.claude.use(n).catch(()=>null)));
-  S.user=user;if(user){S.me=await user.id();S.canEdit=await user.canEdit()}
+  S.user=user;if(user){S.me=await user.id();S.canEdit=await user.canEdit();try{S.myName=(await user.profiles([S.me]))?.[S.me]?.name||""}catch(_){}}
   if(!db){useLocal();return}
   startShared(db,assets)}
 function startShared(db,assets){
@@ -632,7 +645,7 @@ async function upOriginal(file,prev){if(!file)return prev||null;const name=file.
   try{const id="l_"+newId();await LDB.put(id,file);LURL.set(id,URL.createObjectURL(file));return{id,name}}catch(_){return prev||{name,id:null}}}
 async function persist(kind,rec){
   if(S.mode==="db"){const col=kind==="c"?"charlas":"estudios";
-    const body={json:JSON.stringify(rec.data),titulo:rec.data.titulo||"",autor:rec.autor||S.me||null,creado:rec.creado,actualizado:new Date().toISOString()};
+    const body={json:JSON.stringify(rec.data),titulo:rec.data.titulo||"",autor:rec.autor||S.me||null,autorNombre:rec.autor&&rec.autor!==S.me?(rec.autorNombre||""):(rec.autorNombre||S.myName||""),editorNombre:S.myName||"",creado:rec.creado,actualizado:new Date().toISOString()};
     if(kind==="c")body.fotos=rec.fotos||[];else body.imgs=rec.imgs||{};body.original=rec.original||null;
     try{await S.db.collection(col).doc(rec.id).set(body);return"ok"}catch(e){return e.code==="invalid_argument"||e.code==="permission-denied"?"perm":e.code==="quota_exceeded"||e.code==="resource-exhausted"?"quota":"err"}}
   const k=kind==="c"?KC:KI,list=(load(k)||[]).filter(r=>r.id!==rec.id);list.push({id:rec.id,saved:rec.creado,data:rec.data,fotos:rec.fotos||[],imgs:rec.imgs||{},original:rec.original||null});
@@ -652,7 +665,10 @@ function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent
   if(!dlg.open)dlg.showModal()}
 
 async function names(recs){const ids=[...new Set(recs.map(r=>r.autor).filter(Boolean))];if(!S.user||!ids.length)return{};try{return await S.user.profiles(ids)}catch(_){return{}}}
-const whoLine=(r,ps)=>r.data?.historico?`<p class="who">Importado del ${esc(r.data.historico)}${r.data.numero?" · charla n.º "+esc(r.data.numero):""}</p>`:r.autor||r.creado?`<p class="who">Registrado${r.autor?" por "+esc(ps[r.autor]?.name||"un colega"):""}${r.creado?" el "+esc(new Date(r.creado).toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"numeric"})):""}</p>`:"";
+const whoLine=(r,ps)=>{if(r.data?.historico)return`<p class="who">Importado del ${esc(r.data.historico)}${r.data.numero?" · charla n.º "+esc(r.data.numero):""}</p>`;
+  if(!r.autor&&!r.creado)return"";const who=r.autorNombre||(r.autor?ps[r.autor]?.name:"")||(r.autor?"un colega":"");
+  let t=`<p class="who">Registrado${who?" por <b>"+esc(who)+"</b>":""}${r.creado?" el "+esc(fechaHora(r.creado)):""}</p>`;
+  if(r.actualizado&&r.creado&&Date.parse(r.actualizado)-Date.parse(r.creado)>120000)t+=`<p class="who">Última edición${r.editorNombre?" por "+esc(r.editorNombre):""} el ${esc(fechaHora(r.actualizado))}</p>`;return t};
 async function openRec(kind,r){await ensureFiles(recFileIds(r));const ps=await names([r]);const w=whoLine(r,ps);
   const cd=codeOf(r);const w2=cd?`<p class="who"><span class="code">${esc(cd)}</span></p>`:"";
   if(kind==="c")showFicha(w2+w+C.ficha(r.data,blobUrls(r.fotos)),canDel(r)||S.mode==="db"?()=>{go("charla");C.edit(r)}:null,{k:"c",r});
@@ -1451,7 +1467,7 @@ fill(load(KDI));FR.push(render);return{ficha,edit}})();
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const CANON=new Map(),SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n/]+|\s+y\s+/).map(x=>x.trim().replace(/^(ing|dr|dra|lic|mg|ms|m\.?\s?sc|ph\.?\s?d|blgo|blga)\.?\s+/i,"").trim()).filter(Boolean);
 const dd=d=>d?d.split("-").reverse().join("/"):"";
-const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"]];
+const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"],["regPor","Registrado por"],["regFecha","Fecha y hora de registro"]];
 let sortK="fecha",sortD=-1;
 function rows(){const out=[];
   for(const r of compC){const o=r.data||{},ex=[...split(o.expMolinos),...split(o.expOtros)].filter(x=>x!=="-");
@@ -1466,8 +1482,8 @@ function rows(){const out=[];
     const acc=t=>/[^\x00-\x7f]/.test(t)?1:0;CANON.clear();for(const [k,m] of cnt)CANON.set(k,[...m.entries()].sort((a,b)=>acc(b[0])-acc(a[0])||b[1]-a[1])[0][0]);
     for(const x of out)x.expList=[...new Set(x.expList.map(n=>CANON.get(nameKey(n))||n))]}
   const cm=codeMap().map;
-  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");
-    x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha)].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
+  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);
+    x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha),x.regPor].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
 const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"]};
 function options(all){for(const [id,[key,lbl]] of Object.entries(F)){const sel=$("#"+id),cur=sel.value,set=new Set();
@@ -1478,7 +1494,7 @@ function options(all){for(const [id,[key,lbl]] of Object.entries(F)){const sel=$
 function filtered(all){const q=$("#rQ").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim().split(/\s+/).filter(Boolean),tipo=$("#fTipo").value;
   return all.filter(x=>{if(tipo&&x.tipo!==tipo)return false;if(q.some(w=>!x.hay.includes(w)))return false;
     for(const [id,[key]] of Object.entries(F)){const v=$("#"+id).value;if(!v)continue;const xv=x[key];if(Array.isArray(xv)?!xv.includes(v):xv!==v)return false}return true})
-   .sort((a,b)=>{const A=a[sortK]??"",B=b[sortK]??"";if(sortK==="asistentes"||sortK==="anio")return((+A||0)-(+B||0))*sortD;if(sortK==="mes")return(a.mesN-b.mesN)*sortD;return String(A).localeCompare(String(B),"es")*sortD})}
+   .sort((a,b)=>{const A=a[sortK]??"",B=b[sortK]??"";if(sortK==="asistentes"||sortK==="anio")return((+A||0)-(+B||0))*sortD;if(sortK==="mes")return(a.mesN-b.mesN)*sortD;if(sortK==="regFecha")return String(a.regIso).localeCompare(String(b.regIso))*sortD;return String(A).localeCompare(String(B),"es")*sortD})}
 const GK={expo:x=>x.expList,tema:x=>x.temaList,anio:x=>[x.anio],mes:x=>[x.fecha?x.fecha.slice(0,7):""],fecha:x=>[x.fecha],lugar:x=>[x.lugarKey],suc:x=>[x.suc],tipo:x=>[x.tipo]};
 const glabel=(g,k)=>!k?SIN:g==="mes"?`${MESES[+k.slice(5,7)-1]} ${k.slice(0,4)}`:g==="fecha"?dd(k):k;
 function groups(list,g){if(!g)return[["",list]];const m=new Map();
