@@ -156,13 +156,20 @@ dialog::backdrop{background:#0f2b19aa}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
 @media(max-width:600px){fieldset{grid-template-columns:minmax(0,1fr);padding:16px}.guest{grid-template-columns:minmax(0,1fr) 44px}.guest input:nth-child(2){grid-column:1}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:4px}.bars .b{grid-template-columns:5em minmax(0,1fr) 4.8em}.tabs a{padding:10px 12px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.fbl{position:fixed;inset:0;background:rgba(10,40,26,.6);display:grid;place-items:center;z-index:60;padding:16px}
+.fbl[hidden]{display:none}
+.fbBox{background:#fff;color:#172B22;border-radius:14px;padding:26px 26px 22px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.fbBox h2{margin:0;font-size:21px;color:#00492B}.fbBox p{margin:0;font-size:14px;color:#465B50}
+.fbBox label{display:grid;gap:4px;font-size:14px;font-weight:600}.fbBox input{font:inherit;padding:10px 12px;border:1px solid #9fb5a8;border-radius:8px}
+.fbBox .err{color:#a1261b;font-size:13.5px;min-height:1em}.fbBox .lnk{background:none;border:0;color:#005D34;text-decoration:underline;cursor:pointer;font:inherit;font-size:13.5px;justify-self:start;padding:0}
+.fbOut{margin-left:8px;background:none;border:1px solid #ffffff60;color:#fff;border-radius:99px;padding:2px 10px;font:inherit;font-size:12.5px;cursor:pointer}.fbOut[hidden]{display:none}
 </style>
 </head>
 <body>
 <nav class="top" aria-label="Sistemas"><span>SistemaMaestro</span><span>Ctas x Pagar</span><span>Administración</span></nav>
 <header class="brand"><div class="row">
   <div><div class="mark">MOLINOS &amp; CÍA. S.A. <b>|</b> CHARLAS TÉCNICAS</div>
-  <div class="app">Moliapps · Entregas a rendir <span class="pill">Prototipo · sin conexión a los sistemas</span><span class="modo" id="modo">Conectando…</span></div></div>
+  <div class="app">Moliapps · Entregas a rendir <span class="pill">Prototipo · sin conexión a los sistemas</span><span class="modo" id="modo">Conectando…</span><button type="button" class="fbOut" id="fbOut" hidden title="Cerrar sesión">Salir</button></div></div>
   <button class="count" id="openComp" type="button">Compendio (<span id="n">0</span>)</button>
 </div>
 <nav class="tabs" aria-label="Tipo de registro"><a href="#charla" data-v="charla">Registro de charla</a><a href="#investigacion" data-v="investigacion">Registro de investigación / estudios</a><a href="#reportes" data-v="reportes">Listado y reportes</a></nav>
@@ -419,6 +426,15 @@ dialog::backdrop{background:#0f2b19aa}
 </main>
 
 <datalist id="ubiList"></datalist>
+<div class="fbl" id="fbLogin" hidden><form class="fbBox" id="fbForm" novalidate>
+<h2>Charlas técnicas · Molinos &amp; Cía.</h2><p>Inicia sesión para ver y registrar en el compendio compartido.</p>
+<label>Correo<input type="email" id="fbMail" autocomplete="username" required></label>
+<label>Contraseña<input type="password" id="fbPass" autocomplete="current-password" required></label>
+<div class="err" id="fbErr" role="alert"></div>
+<button class="btn pri" type="submit" id="fbGo">Entrar</button>
+<button class="lnk" type="button" id="fbReset">¿Olvidaste tu contraseña?</button>
+<p style="font-size:12.5px">¿No tienes cuenta? Pídela al administrador del registro.</p>
+</form></div>
 <dialog id="dlg"><div class="dh"><h2 id="dTitle">Ficha del compendio</h2><div class="actions" id="dAct"></div></div><div class="db" id="dBody"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js"></script>
@@ -490,7 +506,7 @@ const LDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{try{
     async all(){const db=await open();return new Promise((ok,no)=>{const out=[],c=db.transaction("f","readonly").objectStore("f").openCursor();c.onsuccess=()=>{const cu=c.result;if(cu){out.push([cu.key,cu.value]);cu.continue()}else ok(out)};c.onerror=()=>no(c.error)})}}})();
 const LURL=new Map();
 async function loadLocalFiles(){try{for(const [k,v] of await LDB.all())if(v instanceof Blob&&!LURL.has(k))LURL.set(k,URL.createObjectURL(v))}catch(_){}}
-const blobUrl=id=>String(id).startsWith("l_")?(LURL.get(id)||""):"/_blob/"+id;
+const blobUrl=id=>/^(l|f)_/.test(String(id))?(LURL.get(id)||""):"/_blob/"+id;
 const blobUrls=ids=>(ids||[]).map(blobUrl).filter(Boolean);
 /* «Borrar todo»: pide un segundo clic para confirmar (sin ventanas emergentes) */
 function clearBtn(btn,form,doClear,toastSel){let t=null;const off=()=>{btn.classList.remove("sure");btn.textContent="Borrar todo";clearTimeout(t);t=null};
@@ -547,32 +563,78 @@ function setMode(m,txt){S.mode=m;const el=$("#modo");el.classList.toggle("on",m=
     :"Modo local: los datos se guardan solo en este navegador y las imágenes no se conservan entre visitas."+(window.claude?" Inicia sesión en Claude para usar el compendio compartido.":""))}
 function useLocal(txt){seedLocalHist();compC=(load(KC)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);compI=(load(KI)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);setMode("local",txt);updCount();refreshReport();loadLocalFiles().then(refreshReport)}
 const unpack=d=>{const x=d.data();let data={};try{data=JSON.parse(x.json||"{}")}catch(_){}return{id:d.id,data,fotos:x.fotos||[],imgs:x.imgs||{},original:x.original||null,autor:x.autor||null,creado:x.creado||"",actualizado:x.actualizado||""}};
+/* ---------- Firebase (versión de GitHub): compendio compartido con inicio de sesión ---------- */
+const FB_CFG={apiKey:"AIzaSyC972VQxnOtVzdjwxYCxQkrmpgYHT9jxCU",authDomain:"informacion-charlasmolinos.firebaseapp.com",projectId:"informacion-charlasmolinos",storageBucket:"informacion-charlasmolinos.firebasestorage.app",messagingSenderId:"568566524751",appId:"1:568566524751:web:d46020a0fb5635b555f33a"};
+const FB_ADMIN="timoteore@molicom.com.pe",FB_V="13.5.0";let UNSUB=[];
+const b64OfBlob=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+const blobOfB64=(s,type)=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||""})};
+/* sin Cloud Storage: cada archivo se guarda en Firestore, partido en trozos de ~500 KB */
+function fbFiles(fs){const CH=700000;return{
+  async upload(blob,o){const id="f_"+newId(),b64=await b64OfBlob(blob),n=Math.max(1,Math.ceil(b64.length/CH)),ref=fs.collection("archivos").doc(id);
+    for(let i=0;i<n;i++)await ref.collection("p").doc(String(i)).set({d:b64.slice(i*CH,(i+1)*CH)});
+    await ref.set({type:o?.type||blob.type||"",size:blob.size,n,autor:S.me||null,creado:new Date().toISOString()});
+    LURL.set(id,URL.createObjectURL(blob));return{id}},
+  async get(id){const ref=fs.collection("archivos").doc(id),m=await ref.get();if(!m.exists)return null;const {n,type}=m.data();let s="";
+    for(let i=0;i<n;i++){const p=await ref.collection("p").doc(String(i)).get();s+=p.data()?.d||""}return blobOfB64(s,type)}}}
+async function ensureFiles(ids){if(S.mode!=="db"||!S.assets?.get)return;
+  await Promise.all([...new Set((ids||[]).filter(id=>String(id).startsWith("f_")&&!LURL.has(id)))].map(async id=>{try{const b=await S.assets.get(id);if(b)LURL.set(id,URL.createObjectURL(b))}catch(_){}}))}
+const recFileIds=r=>[...(r.fotos||[]),...Object.values(r.imgs||{}).flat()];
+/* fotos grandes: se reducen antes de guardarlas en Firestore */
+async function shrinkImg(blob){if(!blob||blob.size<450000||!/^image\//.test(blob.type))return blob;
+  try{const bm=await createImageBitmap(blob),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext("2d").drawImage(bm,0,0,c.width,c.height);const out=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.8));return out&&out.size<blob.size?out:blob}catch(_){return blob}}
+async function loadFirebase(){for(const m of ["app","auth","firestore"]){
+  try{await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}-compat.js`)}catch(_){await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${FB_V}/firebase-${m}-compat.js`)}}}
+function fbMsg(e){const c=e?.code||"";return c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")||c.includes("invalid-email")?"Correo o contraseña incorrectos."
+  :c.includes("too-many-requests")?"Demasiados intentos. Espera unos minutos o restablece tu contraseña.":c.includes("user-disabled")?"Esta cuenta está desactivada.":c.includes("network")?"Sin conexión. Revisa tu internet.":"No se pudo iniciar sesión. Inténtalo de nuevo."}
+async function initFirebase(){
+  try{await loadFirebase()}catch(_){useLocal("Modo local · no se pudo conectar con el compendio");return}
+  const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CFG),auth=firebase.auth(),fs=firebase.firestore();
+  const box=$("#fbLogin"),err=$("#fbErr"),go=$("#fbGo");
+  $("#fbForm").onsubmit=async e=>{e.preventDefault();err.textContent="";const m=$("#fbMail").value.trim(),pw=$("#fbPass").value;
+    if(!m||!pw){err.textContent="Escribe tu correo y tu contraseña.";return}go.disabled=true;go.textContent="Entrando…";
+    try{await auth.signInWithEmailAndPassword(m,pw);$("#fbPass").value=""}catch(x){err.textContent=fbMsg(x)}finally{go.disabled=false;go.textContent="Entrar"}};
+  $("#fbReset").onclick=async()=>{const m=$("#fbMail").value.trim();if(!m){err.textContent="Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».";return}
+    try{await auth.sendPasswordResetEmail(m);err.textContent="";err.style.color="#00492B";err.textContent="Si el correo tiene cuenta, te llegará un enlace para crear una contraseña nueva. Revisa también la carpeta de spam."}
+    catch(x){err.style.color="";err.textContent=x?.code?.includes("invalid-email")?"Ese correo no es válido.":"No se pudo enviar el correo. Inténtalo de nuevo."}};
+  $("#fbOut").onclick=()=>auth.signOut();
+  auth.onAuthStateChanged(async u=>{UNSUB.forEach(f=>{try{f()}catch(_){}});UNSUB=[];
+    if(!u){S.db=null;S.assets=null;S.user=null;S.me=null;S.canEdit=false;compC=[];compI=[];updCount();refreshReport();
+      $("#fbOut").hidden=true;setMode("init","Inicia sesión");box.hidden=false;setTimeout(()=>$("#fbMail").focus(),50);return}
+    box.hidden=true;err.textContent="";err.style.color="";$("#fbOut").hidden=false;$("#fbOut").title="Cerrar sesión ("+u.email+")";
+    S.me=u.uid;S.canEdit=(u.email||"").toLowerCase()===FB_ADMIN;
+    const nm=u.displayName||u.email;try{await fs.collection("usuarios").doc(u.uid).set({email:u.email,name:nm,visto:new Date().toISOString()},{merge:true})}catch(_){}
+    S.user={id:async()=>u.uid,canEdit:async()=>S.canEdit,profiles:async ids=>{const o={};await Promise.all(ids.map(async id=>{try{const d=await fs.collection("usuarios").doc(id).get();if(d.exists)o[id]={name:d.data().name||d.data().email}}catch(_){}}));return o}};
+    startShared(fs,fbFiles(fs))})}
 async function initShared(){
-  if(!window.claude?.use){useLocal();return}
+  if(!window.claude?.use){if(FB_CFG&&location.protocol.startsWith("http"))return initFirebase();useLocal();return}
   const [db,assets,user]=await Promise.all(["db","assets","user"].map(n=>window.claude.use(n).catch(()=>null)));
   S.user=user;if(user){S.me=await user.id();S.canEdit=await user.canEdit()}
   if(!db){useLocal();return}
+  startShared(db,assets)}
+function startShared(db,assets){
   S.db=db;S.assets=assets;let got=0;
   const timer=setTimeout(()=>{if(got<2)setMode("db","Compendio compartido · sin conexión aún")},10000);
-  const sub=(col,setter)=>db.collection(col).onSnapshot(snap=>{setter(snap.docs.map(unpack).sort(byDate));
+  const sub=(col,setter)=>UNSUB.push(db.collection(col).onSnapshot(snap=>{setter(snap.docs.map(unpack).sort(byDate));
       if(!snap.metadata.fromCache&&++got===2){clearTimeout(timer);seedSharedHist()}setMode("db");updCount();refreshReport();if(dlg.open&&dlgMode==="comp")showComp()},
-    e=>{clearTimeout(timer);if(e.code==="revoked"||e.code==="not_granted")useLocal("Modo local · sin acceso al compendio");else setMode("db","Compendio compartido · error de conexión")});
+    e=>{clearTimeout(timer);if(e.code==="revoked"||e.code==="not_granted")useLocal("Modo local · sin acceso al compendio");
+      else if(e.code==="permission-denied")setMode("init","Sin permiso para el compendio");else setMode("db","Compendio compartido · error de conexión")}));
   sub("charlas",l=>compC=l);sub("estudios",l=>compI=l)}
 async function upImgs(list){const ids=[];let fail=0;
   for(const x of list){if(x.id){ids.push(x.id);continue}
-    if(S.mode==="db"&&S.assets&&x.blob){try{const r=await S.assets.upload(x.blob,{type:x.blob.type||"image/jpeg"});x.id=r.id;ids.push(r.id)}catch(e){fail++}}
+    if(S.mode==="db"&&S.assets&&x.blob){try{const bb=S.assets.get?await shrinkImg(x.blob):x.blob;const r=await S.assets.upload(bb,{type:bb.type||"image/jpeg"});x.id=r.id;ids.push(r.id)}catch(e){fail++}}
     else if(S.mode==="db")fail++;
     else if(x.blob){try{const id="l_"+newId();await LDB.put(id,x.blob);LURL.set(id,URL.createObjectURL(x.blob));x.id=id;ids.push(id)}catch(e){fail++}}}
   return{ids,fail}}
 /* documento original (Word o PDF) que se subió para llenar el registro */
 async function upOriginal(file,prev){if(!file)return prev||null;const name=file.name,pdf=/\.pdf$/i.test(name);
-  if(S.mode==="db"){const dx=/\.docx$/i.test(name);if(!S.assets||!(pdf||dx))return prev||{name,id:null};try{const r=await S.assets.upload(file,{type:pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});return{id:r.id,name}}catch(_){return prev||{name,id:null}}}
+  if(S.mode==="db"){const dx=/\.docx$/i.test(name);if(!S.assets||!(pdf||dx)||(S.assets.get&&file.size>15e6))return prev||{name,id:null};try{const r=await S.assets.upload(file,{type:pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});return{id:r.id,name}}catch(_){return prev||{name,id:null}}}
   try{const id="l_"+newId();await LDB.put(id,file);LURL.set(id,URL.createObjectURL(file));return{id,name}}catch(_){return prev||{name,id:null}}}
 async function persist(kind,rec){
   if(S.mode==="db"){const col=kind==="c"?"charlas":"estudios";
     const body={json:JSON.stringify(rec.data),titulo:rec.data.titulo||"",autor:rec.autor||S.me||null,creado:rec.creado,actualizado:new Date().toISOString()};
     if(kind==="c")body.fotos=rec.fotos||[];else body.imgs=rec.imgs||{};body.original=rec.original||null;
-    try{await S.db.collection(col).doc(rec.id).set(body);return"ok"}catch(e){return e.code==="invalid_argument"?"perm":e.code==="quota_exceeded"?"quota":"err"}}
+    try{await S.db.collection(col).doc(rec.id).set(body);return"ok"}catch(e){return e.code==="invalid_argument"||e.code==="permission-denied"?"perm":e.code==="quota_exceeded"||e.code==="resource-exhausted"?"quota":"err"}}
   const k=kind==="c"?KC:KI,list=(load(k)||[]).filter(r=>r.id!==rec.id);list.push({id:rec.id,saved:rec.creado,data:rec.data,fotos:rec.fotos||[],imgs:rec.imgs||{},original:rec.original||null});
   const ok=save(k,list);if(kind==="c")compC=list.map(r=>({creado:r.saved,...r})).sort(byDate);else compI=list.map(r=>({creado:r.saved,...r})).sort(byDate);updCount();refreshReport();return ok?"ok":"err"}
 async function remove(kind,id){
@@ -580,7 +642,7 @@ async function remove(kind,id){
   const k=kind==="c"?KC:KI,old=(load(k)||[]).find(r=>r.id===id);
   /* las fotos y documentos se conservan para poder deshacer la eliminación */
   save(k,(load(k)||[]).filter(r=>r.id!==id));useLocal();return true}
-const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?"No tienes permiso para guardar en el compendio. Pide acceso de Colaborador al dueño de la página.":r==="quota"?"El compendio está lleno; no se pudo guardar.":"No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
+const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?(S.assets?.get?"No tienes permiso para guardar en el compendio. Vuelve a iniciar sesión o pide acceso al administrador del registro.":"No tienes permiso para guardar en el compendio. Pide acceso de Colaborador al dueño de la página."):r==="quota"?"El compendio está lleno; no se pudo guardar.":"No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 const canDel=r=>S.mode!=="db"||S.canEdit||(r.autor&&r.autor===S.me);
 
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
@@ -591,7 +653,7 @@ function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent
 
 async function names(recs){const ids=[...new Set(recs.map(r=>r.autor).filter(Boolean))];if(!S.user||!ids.length)return{};try{return await S.user.profiles(ids)}catch(_){return{}}}
 const whoLine=(r,ps)=>r.data?.historico?`<p class="who">Importado del ${esc(r.data.historico)}${r.data.numero?" · charla n.º "+esc(r.data.numero):""}</p>`:r.autor||r.creado?`<p class="who">Registrado${r.autor?" por "+esc(ps[r.autor]?.name||"un colega"):""}${r.creado?" el "+esc(new Date(r.creado).toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"numeric"})):""}</p>`:"";
-async function openRec(kind,r){const ps=await names([r]);const w=whoLine(r,ps);
+async function openRec(kind,r){await ensureFiles(recFileIds(r));const ps=await names([r]);const w=whoLine(r,ps);
   const cd=codeOf(r);const w2=cd?`<p class="who"><span class="code">${esc(cd)}</span></p>`:"";
   if(kind==="c")showFicha(w2+w+C.ficha(r.data,blobUrls(r.fotos)),canDel(r)||S.mode==="db"?()=>{go("charla");C.edit(r)}:null,{k:"c",r});
   else showFicha(w2+w+I.ficha(r.data,{suelo:blobUrls(r.imgs?.suelo),met:blobUrls(r.imgs?.met),res:blobUrls(r.imgs?.res),anx:blobUrls(r.imgs?.anx)}),()=>{go("investigacion");I.edit(r)},{k:"i",r})}
@@ -696,8 +758,8 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
   const doc=new D.Document({styles:WSTY,sections:[{properties:{},children:ch}]});
   return D.Packer.toBlob(doc)}
 async function downloadRec(kind,r,what,btn){const old=btn?.textContent;if(btn){btn.disabled=true;btn.textContent="Preparando…"}
-  try{if(what==="orig"){const og=r.original;if(!og?.id)throw 0;let blob=og.id.startsWith("l_")?await LDB.get(og.id):await (await fetch("/_blob/"+og.id)).blob();if(!blob)throw 0;await saveBlob(og.name||"documento-original",blob)}
-    else{const blob=await buildDocx(kind,r);await saveBlob(fileName((kind==="c"?"Charla-":"Ensayo-")+(r.data?.titulo||""))+".docx",blob)}
+  try{if(what==="orig"){const og=r.original;if(!og?.id)throw 0;let blob=og.id.startsWith("l_")?await LDB.get(og.id):og.id.startsWith("f_")?await S.assets?.get(og.id):await (await fetch("/_blob/"+og.id)).blob();if(!blob)throw 0;await saveBlob(og.name||"documento-original",blob)}
+    else{await ensureFiles(recFileIds(r));const blob=await buildDocx(kind,r);await saveBlob(fileName((kind==="c"?"Charla-":"Ensayo-")+(r.data?.titulo||""))+".docx",blob)}
     if(btn)btn.textContent="Descargado"}
   catch(e){if(btn)btn.textContent=e?.code==="declined"?"Cancelado":"No se pudo"}
   finally{if(btn)setTimeout(()=>{btn.disabled=false;btn.textContent=old},2500)}}
