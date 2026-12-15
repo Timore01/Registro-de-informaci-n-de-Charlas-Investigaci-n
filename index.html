@@ -557,7 +557,8 @@ function etable(host,cols,rows,opt={}){
   host.querySelector(".tblbar").onclick=e=>{const t=e.target.dataset.t;if(t==="row"){addRow();tb.lastChild.querySelector("input").focus()}if(t==="col"){addCol();hr.children[hr.children.length-2].querySelector("input").focus()}host.dispatchEvent(new Event("input",{bubbles:true}))}}
 function readT(host){const cols=[...host.querySelectorAll("thead th input")].map(i=>i.value.trim());
   const rows=[...host.querySelectorAll("tbody tr")].map(tr=>[...tr.querySelectorAll("input")].map(i=>i.value.trim())).filter(r=>r.some(Boolean));return{cols,rows}}
-const htmlT=t=>t&&t.rows.length?`<div class="scroll"><table class="ft"><thead><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${t.cols.map((_,i)=>`<td>${esc(r[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
+const tImg=t=>t?.imgUrl||(t?.img?blobUrl(t.img):"");
+const htmlT=t=>t&&tImg(t)?`<figure class="ffig"><img src="${esc(tImg(t))}" alt="${esc(t.caption||"Cuadro")}"></figure>`:t&&t.rows.length?`<div class="scroll"><table class="ft"><thead><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${t.cols.map((_,i)=>`<td>${esc(r[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
 const pics=(l,cls="")=>l&&l.length?`<div class="fphotos ${cls}">${l.map(u=>`<img src="${u}" alt="">`).join("")}</div>`:"";
 
 /* ---------- compendio ---------- */
@@ -602,7 +603,7 @@ function fbFiles(fs){const CH=700000;return{
     for(let i=0;i<n;i++){const p=await ref.collection("p").doc(String(i)).get();s+=p.data()?.d||""}return blobOfB64(s,type)}}}
 async function ensureFiles(ids){if(S.mode!=="db"||!S.assets?.get)return;
   await Promise.all([...new Set((ids||[]).filter(id=>String(id).startsWith("f_")&&!LURL.has(id)))].map(async id=>{try{const b=await S.assets.get(id);if(b)LURL.set(id,URL.createObjectURL(b))}catch(_){}}))}
-const recFileIds=r=>[...(r.fotos||[]),...Object.values(r.imgs||{}).flat()];
+const recFileIds=r=>[...(r.fotos||[]),...Object.values(r.imgs||{}).flat(),...["anexos","resTablas","metTablas"].flatMap(k=>(r.data?.[k]||[]).map(t=>t.img).filter(Boolean))];
 /* fotos grandes: se reducen antes de guardarlas en Firestore */
 async function shrinkImg(blob){if(!blob||blob.size<450000||!/^image\//.test(blob.type))return blob;
   try{const bm=await createImageBitmap(blob),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
@@ -749,7 +750,8 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
     ch.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},rows:[new D.TableRow({tableHeader:true,children:t.cols.map(c=>cell(c,true))}),...t.rows.map(rw=>new D.TableRow({children:t.cols.map((_,i)=>cell(rw[i]))}))]}));ch.push(para(""))};
   let fig=0;
   const mixW=async(tabs,urls,fg)=>{const it=[...(tabs||[]).map((t,i)=>({p:t.pos??(1e6+i),t})),...(urls||[]).map((u,i)=>({p:fg?.[i]?.pos??(1e6+500+i),u,c:fg?.[i]?.cap||""}))].sort((a,b)=>a.p-b.p);
-    for(const x of it){if(x.t){if(x.t.caption)ch.push(para(x.t.caption,{run:{bold:true,size:18}}));tbl(x.t);continue}
+    for(const x of it){if(x.t){if(x.t.caption)ch.push(para(x.t.caption,{run:{bold:true,size:18}}));
+        if(tImg(x.t)){const run=await imgRun(tImg(x.t));if(run)ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}))}else tbl(x.t);continue}
       const run=await imgRun(x.u);if(!run)continue;fig++;ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}));ch.push(para(x.c||`Figura ${fig}.`,{alignment:D.AlignmentType.CENTER,run:{italics:true,size:18}}))}};
   const figs=async(urls,cap)=>{for(const u of urls){const run=await imgRun(u);if(!run)continue;fig++;ch.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run]}));ch.push(para(`${cap} ${fig}.`,{alignment:D.AlignmentType.CENTER,run:{italics:true,size:18}}))}};
   const dd=d=>d?d.split("-").reverse().join("/"):"";
@@ -1385,8 +1387,14 @@ const onImg=bad=>{if(bad)toast("#toastI","Solo imágenes JPG, PNG o WebP de máx
 const iS=imgs($("#imgSuelo"),$("#thSuelo"),6,onImg,true),iM=imgs($("#imgMet"),$("#thMet"),12,onImg,true),iR=imgs($("#imgRes"),$("#thRes"),20,onImg,true),iA=imgs($("#imgAnx"),$("#thAnx"),20,onImg,true);
 function addAnx(t={caption:"",cols:["Columna 1","Columna 2","Columna 3"],rows:[]},box=anx){const d=document.createElement("div");d.className="anx";
   d.innerHTML='<div class="r"><input class="capin" placeholder="Título de la tabla (ej.: Tabla A1. Costos por tratamiento)"><button type="button" class="x" aria-label="Quitar tabla">×</button></div><div class="h"></div>';
-  d.querySelector(".capin").value=t.caption||"";if(t.pos!=null)d.dataset.pos=t.pos;d.querySelector(".x").onclick=()=>{d.remove();render()};etable(d.querySelector(".h"),t.cols,t.rows);box.append(d)}
-const readTabs=box=>[...box.children].map(d=>({caption:d.querySelector(".capin").value.trim(),...readT(d.querySelector(".h")),...(d.dataset.pos?{pos:+d.dataset.pos}:{})})).filter(t=>t.rows.length||t.caption);
+  d.querySelector(".capin").value=t.caption||"";if(t.pos!=null)d.dataset.pos=t.pos;d.querySelector(".x").onclick=()=>{if(d._img?.blob)URL.revokeObjectURL(d._img.url);d.remove();render()};
+  /* cuadro que en el documento venía como imagen: se guarda como imagen, pero en su lugar de cuadro */
+  if(t.img||t.imgBlob){const blob=t.imgBlob||null,id=typeof t.img==="string"?t.img:null;d._img={blob,id,url:blob?URL.createObjectURL(blob):blobUrl(id)};
+    d.querySelector(".h").innerHTML=`<img src="${esc(d._img.url)}" alt="${esc(t.caption||"Cuadro")}" style="max-width:100%;max-height:340px;display:block;border:1px solid var(--line);border-radius:8px"><p class="help">Cuadro en imagen, tal como venía en el documento.</p>`}
+  else etable(d.querySelector(".h"),t.cols,t.rows);
+  const after=t.pos==null?null:[...box.children].find(c=>c.dataset.pos!==undefined&&c.dataset.pos!==""&&+c.dataset.pos>t.pos);box.insertBefore(d,after||null)}
+async function upTabImgs(){const fail=[];for(const box of [anx,$("#resTablas"),$("#metTablas")])for(const d of box.children){const x=d._img;if(!x||x.id||!x.blob)continue;const r=await upImgs([{blob:x.blob}]);if(r.ids[0])x.id=r.ids[0];else fail.push(d)}return fail.length}
+const readTabs=box=>[...box.children].map(d=>({caption:d.querySelector(".capin").value.trim(),...(d._img?{cols:[],rows:[],img:d._img.id||null,imgUrl:d._img.url}:readT(d.querySelector(".h"))),...(d.dataset.pos?{pos:+d.dataset.pos}:{})})).filter(t=>t.rows.length||t.caption||t.imgUrl);
 function data(){const fd=new FormData(f),o={};for(const k of new Set(fd.keys()))o[k]=k==="temas"?fd.getAll(k):String(fd.get(k)).trim();o.temas=o.temas||[];
   o.trat=readT($("#tTrat"));o.chart=readT($("#tChart"));
   o.anexos=readTabs(anx);o.resTablas=readTabs($("#resTablas"));o.metTablas=readTabs($("#metTablas"));
@@ -1488,7 +1496,9 @@ async function applyI2(rd){{
     let n=applyI(o,tables,tIdx);
     if(/\binforme\b/i.test(text.slice(0,500))&&!/investigaci[oó]n/i.test(String(o.titulo||""))){f.elements.regTipo.value="INF";f.elements.regTipo.classList.add("auto");render()}
     if(!f.elements.distrito.value){const r=ubi.infer(text,f.elements.localidad.value);if(r){["departamento","provincia","distrito"].forEach(k=>f.elements[k].value&&f.elements[k].classList.add("auto"));n++;render()}}
-    if(blobs.length){const by=k=>blobs.filter(b=>b.sec===k);iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
+    if(blobs.length){const isTab=b=>/^(cuadro|tabla)\s*(n[°º.]?\s*)?\d/i.test(b.cap||""),pics=blobs.filter(b=>!isTab(b)),by=k=>pics.filter(b=>b.sec===k);
+      blobs.filter(isTab).forEach(b=>addAnx({caption:b.cap,imgBlob:b,pos:b.pos},b.sec==="anx"?anx:b.sec==="met"||b.sec==="suelo"?$("#metTablas"):$("#resTablas")));
+      iS.set(by("suelo"));iM.set(by("met"));iR.set(by("res"));iA.set(by("anx"));render()}
     wsI(n?`Listo: se completaron ${n} campo(s)${tables.length?`, ${tables.length} tabla(s)`:""}${blobs.length?` y ${blobs.length} imagen(es), ubicadas según la sección donde aparecen en el documento`:""} — lectura por ${how}. Revisa lo marcado en amarillo.`:"No encontré secciones reconocibles. Completa el formulario a mano.",!n)}}
 $("#wordBtnI").onclick=()=>$("#wordI").click();
 let origI=null;
@@ -1498,11 +1508,12 @@ f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{trat:"Ag
   saveIt(o)};
 async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled=true;toast("#toastI","Guardando…");
   try{const a=await upImgs(iS.get()),b=await upImgs(iR.get()),c=await upImgs(iA.get()),d=await upImgs(iM.get());const prev=compI.find(r=>r.id===editId);
+    const tf=await upTabImgs();const strip=ts=>ts.map(({imgUrl,...t})=>t);o.anexos=strip(readTabs(anx));o.resTablas=strip(readTabs($("#resTablas")));o.metTablas=strip(readTabs($("#metTablas")));
     const original=await upOriginal(MI.active()?await MI.file():origI,prev?.original);
     o.codigo=assignCode("i",o,prev);
     o.figs={suelo:a.figs,met:d.figs,res:b.figs,anx:c.figs};
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
-    const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
+    const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail+tf;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
     try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
