@@ -1766,6 +1766,15 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
   const nameShape=t0=>{const t=tcase(t0);const w=t.replace(TITLEP,"").split(/\s+/);if(w.length<2||w.length>6)return false;let real=0;const nt=" "+norm(t)+" ";if(DEPN.some(d=>nt.includes(" "+d+" ")))return false;
     for(const x of w){const lx=norm(x).replace(/[^a-zñ]/g,"");if(/^(de|del|la|las|los|y)$/.test(lx))continue;if(/^[A-ZÁÉÍÓÚÑ]\.$/.test(x))continue;
       if(!/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü']+(-[A-ZÁÉÍÓÚÑ]?[a-záéíóúñü']+)*$/.test(x)||STOPN.has(lx))return false;real++}return real>=2};
+  /* título profesional: el que la persona usa en los registros (Ing., M.Sc., Ph.D.…); si no figura, el que trae la presentación */
+  const normTit=t=>{const k=norm(t).replace(/[^a-z]/g,"");return{ing:"Ing.",dr:"Dr.",dra:"Dra.",lic:"Lic.",mg:"Mg.",msc:"M.Sc.",phd:"Ph.D.",blgo:"Blgo.",bach:"Bach.",econ:"Econ.",abog:"Abog.",mba:"MBA"}[k]||""};
+  const titleFor=nm=>{const me=norm(nm).split(/[^a-zñ]+/).filter(w=>w.length>2);if(me.length<2)return"";const cnt=new Map();
+    const scan=v=>{if(!v)return;if(Array.isArray(v))return v.forEach(scan);if(typeof v==="object")return scan(v.n||v.nombre);
+      String(v).split(/\s*(?:,|;|\/|\n|\s+y\s+)\s*/).forEach(x=>{const m=x.trim().match(TITLEP);if(!m)return;const tk=norm(x.replace(TITLEP,"")).split(/[^a-zñ]+/).filter(w=>w.length>2);
+        const [a,b]=tk.length<=me.length?[tk,me]:[me,tk];if(a.length&&a.filter(w=>b.includes(w)).length>=Math.min(2,a.length)){const t=normTit(m[1]);if(t)cnt.set(t,(cnt.get(t)||0)+1)}})};
+    for(const r of [...compC,...compI]){const d=r.data||{};[d.expMolinos,d.expositores,d.invitados,d.autores,d.expositor].forEach(scan)}
+    for(const p of compP)scan(p.data?.expositor);
+    return[...cnt.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||""};
   function pickSpeakers(slides,titulo,cover=-1,tIdx=-1){const known=knownNames(),out=[];
     slides.forEach((lines,si)=>lines.forEach((l,i)=>{let t=l.t.trim(),sc=0;if(t===titulo||t.length>70)return;
       if(si===cover&&tIdx>=0&&i>tIdx&&i<=tIdx+3)sc+=3;
@@ -1774,7 +1783,7 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
       const parts=t.split(/\s+[-–—|·]\s+|,\s+(?=[a-záéíóú]|Representante|Gerente|Jefe|Asesor|Especialista|Coordinador)/);if(parts.length>1&&ROLE.test(parts[1]))sc+=3;t=parts[0].trim();
       if(!nameShape(t))return;if(TITLEP.test(t))sc+=3;const nx=lines[i+1]?.t||"";if(ROLE.test(nx))sc+=3;
       if(typeof nameKey==="function"&&known.has(nameKey(tcase(t))))sc+=4;if(sc>=3)out.push({t,sc})}));
-    return[...new Map(out.sort((a,b)=>b.sc-a.sc).map(x=>{const t=tcase(x.t).replace(TITLEP,"").trim();return[norm(t),t]})).values()].slice(0,3)}
+    return[...new Map(out.sort((a,b)=>b.sc-a.sc).map(x=>{const t0=tcase(x.t).trim(),m=t0.match(TITLEP),nm=t0.replace(TITLEP,"").trim(),ti=titleFor(nm)||(m?normTit(m[1]):"");return[norm(nm),(ti?ti+" ":"")+nm]})).values()].slice(0,3)}
   /* textos de la empresa que se repiten en portadas y no son el título */
   const BOILP=/^(charla t[eé]cnica|molinos|aprendiendo|creciendo|m[aá]s de \d+ a[nñ]os|nuestros?|nuestras?|qui[eé]nes somos|temario|contenido|agenda|[ií]ndice|gracias|preguntas)\b|@|www\.|\.com\b|\.pe\b|^\d+$/i,
     SECT=/^(charla|fertilizantes?|presentaci[oó]n|introducci[oó]n|objetivos?( generales?| espec[ií]ficos?)?|antecedentes|justificaci[oó]n|generalidades|situaci[oó]n actual|problem[aá]tica|metodolog[ií]a|materiales( y m[eé]todos)?|resultados|discusi[oó]n|conclusi[oó]n(es)?|recomendaciones|bibliograf[ií]a|referencias|anexos?|definici[oó]n|importancia|caracter[ií]sticas|marco te[oó]rico)[\s.:]*$/i,
