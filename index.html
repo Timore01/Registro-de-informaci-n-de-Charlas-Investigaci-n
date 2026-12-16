@@ -162,6 +162,10 @@ dialog::backdrop{background:#0f2b19aa}
 .thumbs .tcap input{font:inherit;font-size:12px;padding:4px 6px;border:1px solid #c9d6ce;border-radius:6px;width:100%;box-sizing:border-box}
 .thumbs .tcap .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:#ffffffe0;cursor:pointer;line-height:1}
 .ffig{margin:10px 0}.ffig img{max-width:100%;max-height:440px;object-fit:contain;display:block;margin:0 auto;border-radius:6px}.ffig figcaption{font-size:13px;font-style:italic;text-align:center;color:#465B50;margin-top:4px}
+.pregList{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pregList li{display:flex;align-items:center;gap:8px}
+.pregList li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green,#1d5c3a);flex:none}.pregList input{flex:1;min-width:0}
+.pregList .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#6b7f74;padding:4px 8px}
+ul.preg{margin:4px 0 0;padding-left:20px}ul.preg li{margin:2px 0}
 .fbl{position:fixed;inset:0;background:rgba(10,40,26,.6);display:grid;place-items:center;z-index:60;padding:16px}
 .fbl[hidden]{display:none}
 .fbBox{background:#fff;color:#172B22;border-radius:14px;padding:26px 26px 22px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -262,7 +266,11 @@ dialog::backdrop{background:#0f2b19aa}
       <label class="full"><span class="req">Productos promocionados</span><textarea name="productos"></textarea></label>
     </fieldset>
     <fieldset class="onlyDone"><legend><div class="sec"><i>10</i><h2>Preguntas de los asistentes</h2></div></legend>
-      <label class="full"><span>Preguntas de los asistentes</span><textarea name="preguntas" placeholder="Ej.: dosis por planta, diferencia entre nutrición edáfica y foliar…"></textarea></label>
+      <div class="lbl full"><span>Preguntas de los asistentes</span>
+        <p class="help">Una pregunta por línea. Pulsa Enter para pasar a la siguiente.</p>
+        <ul class="pregList" id="pregList"></ul>
+        <button class="add" type="button" id="pregAdd">+ Agregar pregunta</button>
+        <textarea name="preguntas" hidden aria-hidden="true" tabindex="-1"></textarea></div>
     </fieldset>
     <fieldset class="onlyDone"><legend><div class="sec"><i>11</i><h2>Impacto</h2></div></legend>
       <label class="full"><span class="req">Impacto</span><textarea name="impacto"></textarea></label>
@@ -473,6 +481,8 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const fmt=d=>d?new Date(d+"T12:00").toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"}):"";
 const val=(v,ph="Por completar")=>v?esc(v):`<span class="empty">${ph}</span>`;
+/* preguntas: una por línea; si vienen en un párrafo se separan por «?», «;» o viñetas */
+const pregSplit=t=>String(t||"").split(/\n+|(?<=\?)\s+(?=[¿A-ZÁÉÍÓÚÑa-záéíóúñ])|;\s*|\s+[•·▪]\s*/).map(x=>x.replace(/^\s*(?:[-•·▪*]|\d{1,2}[.)-])\s*/,"").trim()).filter(x=>x&&x!=="-");
 const blk=(t,v)=>v&&String(v).trim()?`<div class="blk"><h4>${t}</h4><p>${esc(v)}</p></div>`:"";
 /* filas «etiqueta: valor» que solo se muestran si tienen dato; el valor ya viene escapado */
 const kvRows=rows=>{const r=rows.filter(x=>x[1]);return r.length?`<dl class="kv">${r.map(([k,v])=>`<dt>${k}</dt><dd style="white-space:pre-line">${v}</dd>`).join("")}</dl>`:""};
@@ -769,7 +779,7 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
     lab("4. Temas",[tmw.length?"Clasificación: "+tmw.join(", ")+".":"",o.cultivo?"Cultivo(s): "+o.cultivo+".":"",o.temasExpuestos||""].filter(Boolean).join("\n"));
     lab("5. Sitio",[o.local,ub].filter(Boolean).join(" — "));if(o.latitud||o.longitud)lab("Coordenadas",[o.latitud&&"Latitud "+o.latitud,o.longitud&&"Longitud "+o.longitud].filter(Boolean).join(", "));if(o.altitud)lab("Altitud",o.altitud+" msnm");lab("6. Evento",o.evento);lab("7. Objetivo",o.objetivo);
     if(!rpm){lab("8. Número de asistentes",o.asistentes?o.asistentes+(o.perfil?" asistentes, conformados por "+o.perfil+".":" asistentes."):"");
-    lab("9. Productos promocionados",o.productos);lab("10. Preguntas de los asistentes",o.preguntas);lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
+    lab("9. Productos promocionados",o.productos);{const qs=pregSplit(o.preguntas);if(qs.length){ch.push(new D.Paragraph({spacing:{after:60},children:[new D.TextRun({text:"10. Preguntas de los asistentes:",bold:true})]}));qs.forEach(q=>ch.push(new D.Paragraph({text:q,bullet:{level:0},spacing:{after:40}})))}}lab("11. Impacto",o.impacto);lab("12. Comentarios",o.comentarios);
     lab("13. Otros",[o.materiales,o.sorteo==="Sí"?"Se realizó un sorteo.":""].filter(Boolean).join(" "));
     if(o.sorteo==="Sí"&&o.premios?.rows?.length){ch.push(para("Premios del sorteo",{run:{bold:true}}));tbl(o.premios);const t=(o.premios.rows||[]).reduce((a,r)=>a+(parseFloat(String(r[2]||"").replace(/[^\d.,]/g,"").replace(",","."))||0),0);if(t)ch.push(para(`Valor total de los premios: S/ ${t.toFixed(2)}`,{run:{size:18}}))}
 
@@ -1222,7 +1232,7 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
    +n(5,"Sitio",[o.local,ub,o.latitud||o.longitud?"Coordenadas: "+[o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "):"",o.altitud?"Altitud: "+o.altitud+" msnm":""].filter(Boolean).join("\n"))
    +(mapUrl(o.latitud,o.longitud)?`<p class="note" style="margin-top:-6px"><a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver el sitio en el mapa</a></p>`:"")+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
    +(RPM(o)?"":n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
-   +n(9,"Productos promocionados",o.productos)+n(10,"Preguntas de los asistentes",o.preguntas)+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
+   +n(9,"Productos promocionados",o.productos)+(pregSplit(o.preguntas).length?`<div class="blk"><h4>10. Preguntas de los asistentes</h4><ul class="preg">${pregSplit(o.preguntas).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`:"")+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
    +n(13,"Otros",[o.materiales,o.sorteo==="Sí"&&!o.premios?.rows?.length?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
    +(o.sorteo==="Sí"&&o.premios?.rows?.length?`<div class="blk"><h4>Sorteo</h4>${htmlT(o.premios)}${premTotal(o)?`<p class="cap">Valor total de los premios: S/ ${premTotal(o).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>`:""}</div>`:"")
    +pics(ph))+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
@@ -1240,7 +1250,20 @@ let partPrevC=null,partKeyC="";
 function syncPartC(){const names=namesOf(f.elements.expMolinos.value,f.elements.expOtros.value,[...guests.querySelectorAll("[data-g=n]")].map(i=>i.value.trim()).filter(Boolean)),box=$("#partC");
   if(names.length<2){box.hidden=true;partKeyC="";return}box.hidden=false;const key=names.map(nameKey).join("|");
   if(key!==partKeyC){const prev=$("#tPartC").querySelector("tbody")?readPart($("#tPartC"),"Tema o parte que expuso"):partPrevC;partTable($("#tPartC"),names,prev||partPrevC,["Principal","Co-expositor","Apoyo"],"Tema o parte que expuso");partKeyC=key}}
-function render(){syncPartC();const o=data();
+const PQ=(()=>{const ul=$("#pregList"),ta=f.elements.preguntas;let last=null;
+  const vals=()=>[...ul.querySelectorAll("input")].map(i=>i.value.trim()).filter(Boolean);
+  const save=()=>{last=vals().join("\n");if(ta.value!==last){ta.value=last;ta.dispatchEvent(new Event("input",{bubbles:true}))}};
+  const add=(v="",after=null,focus=false)=>{const li=document.createElement("li");li.innerHTML='<input type="text" placeholder="Escribe una pregunta" aria-label="Pregunta"><button type="button" class="x" aria-label="Quitar pregunta">×</button>';
+    const inp=li.querySelector("input");inp.value=v;inp.oninput=save;
+    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add("",li,true)}else if(e.key==="Backspace"&&!inp.value&&ul.children.length>1){e.preventDefault();const pv=li.previousElementSibling||li.nextElementSibling;li.remove();save();pv?.querySelector("input").focus()}};
+    li.querySelector(".x").onclick=()=>{li.remove();if(!ul.children.length)add();save()};
+    ul.insertBefore(li,after?after.nextSibling:null);if(focus)inp.focus();
+    /* si se pega un párrafo con varias preguntas, se reparten en líneas */
+    inp.onpaste=e=>{const t=e.clipboardData?.getData("text")||"",qs=pregSplit(t);if(qs.length<2)return;e.preventDefault();inp.value=qs[0];let at=li;qs.slice(1).forEach(q=>{add(q,at);at=at.nextElementSibling});save()};return li};
+  const load=()=>{if(ta.value===last)return;ul.innerHTML="";const qs=pregSplit(ta.value);(qs.length?qs:[""]).forEach(q=>add(q));ta.value=last=qs.join("\n")};
+  $("#pregAdd").onclick=()=>{const em=[...ul.querySelectorAll("input")].find(i=>!i.value.trim());if(em){em.focus();return}add("",null,true)};
+  return{load}})();
+function render(){syncPartC();PQ.load();const o=data();
   {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
   {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
   {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
