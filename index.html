@@ -482,7 +482,18 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 const fmt=d=>d?new Date(d+"T12:00").toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"}):"";
 const val=(v,ph="Por completar")=>v?esc(v):`<span class="empty">${ph}</span>`;
 /* preguntas: una por línea; si vienen en un párrafo se separan por «?», «;» o viñetas */
-const pregSplit=t=>String(t||"").split(/\n+|(?<=\?)\s+(?=[¿A-ZÁÉÍÓÚÑa-záéíóúñ])|;\s*|\s+[•·▪]\s*/).map(x=>x.replace(/^\s*(?:[-•·▪*]|\d{1,2}[.)-])\s*/,"").trim()).filter(x=>x&&x!=="-");
+const pregSplit=t=>{const QW="(?:qu[eé]|cu[aá]ndo|c[oó]mo|cu[aá]l(?:es)?|cu[aá]nt[oa]s?|d[oó]nde|por qu[eé]|para qu[eé]|se puede|es (?:bueno|recomendable|posible)|hay que|sirve|conviene|debo|puedo)",out=[];
+  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+  String(t||"").split(/\n+|;\s*|\s+[•·▪]\s*/).forEach(ch=>{ch=ch.replace(/^\s*(?:[-•·▪*]|\d{1,2}[.)-])\s*/,"").trim();if(!ch)return;
+    /* 1) se corta después de cada «?» y antes de cada «¿» */
+    ch.split(/(?<=\?)\s*[,.]?\s*|[,.]?\s*(?=¿)/).forEach(seg=>{seg=seg.replace(/^[,.\s]+|[,\s]+$/g,"");if(!seg)return;
+      if(/\?/.test(seg)){
+        /* 2) una sola pregunta con varias preguntas dentro separadas por comas: «¿qué dosis usar, cuándo aplicar y cómo mezclar?» */
+        const inner=seg.replace(/^¿/,"").replace(/\?$/,""),parts=inner.split(new RegExp(",\\s*(?:y\\s+)?(?="+QW+"\\b)|\\s+y\\s+(?="+QW+"\\b)","i"));
+        if(parts.length>1)parts.forEach(x=>out.push("¿"+cap(x.trim().replace(/[,\s]+$/,""))+"?"));else out.push(seg.replace(/^(¿?)(\S)/,(m,q,c)=>q+c.toUpperCase()))}
+      /* 3) sin signos de pregunta: la lista separada por comas es una lista de preguntas (la coma decimal de «2,5» se respeta) */
+      else seg.split(/,(?!\d)\s*/).map(x=>x.trim()).filter(x=>x&&x!=="-").forEach(x=>out.push(cap(x)))})});
+  return out.filter(x=>x&&!/^[¿?]+$/.test(x))};
 const blk=(t,v)=>v&&String(v).trim()?`<div class="blk"><h4>${t}</h4><p>${esc(v)}</p></div>`:"";
 /* filas «etiqueta: valor» que solo se muestran si tienen dato; el valor ya viene escapado */
 const kvRows=rows=>{const r=rows.filter(x=>x[1]);return r.length?`<dl class="kv">${r.map(([k,v])=>`<dt>${k}</dt><dd style="white-space:pre-line">${v}</dd>`).join("")}</dl>`:""};
