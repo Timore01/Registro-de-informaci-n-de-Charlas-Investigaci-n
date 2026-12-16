@@ -1735,11 +1735,27 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
         out.push(lines)}return out}
     return[]}
   const NAMEW="[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",PERS=new RegExp(`^(?:(?:Ing|Dr|Dra|Lic|Mg|MSc|M\\.Sc|Blgo|Bach)\\.?\\s+)?${NAMEW}(?:\\s+(?:[A-ZÁÉÍÓÚÑ]\\.|${NAMEW}|de|del|la)){1,4}$`);
+  /* expositor: solo se acepta un nombre con alguna señal clara (título profesional, «Expositor:», un cargo en la línea siguiente o que ya figure como expositor en los registros) */
+  const STOPN=new Set("molinos cia cía fertilizantes fertilizante peru perú charla charlas tecnica técnica tecnicas técnicas area área gerencia aprendiendo creciendo juntos nuestros nuestras nuestro cultivo cultivos manejo fertilizacion fertilización nutricion nutrición nutricional departamento region región provincia distrito lima huanuco huánuco arequipa junin junín piura ica cusco puno ayacucho cajamarca lambayeque sede oficina sucursal agricola agrícola agricultura campo resultados introduccion introducción objetivos conclusiones gracias preguntas temario contenido presentacion presentación capacitacion capacitación programa proyecto empresa sa sac eirl srl cooperativa asociacion asociación junta comite comité escuela universidad nacional agraria unalm instituto colegio municipalidad ministerio minagri senasa inia".split(" "));
+  const ROLE=/^(representante|gerente|jefe|jefa|coordinador|coordinadora|asesor|asesora|especialista|responsable|ingeniero|ingeniera|ing\.? agr[oó]nom|agr[oó]nomo|agr[oó]noma|t[eé]cnico|t[eé]cnica|supervisor|supervisora|consultor|consultora|investigador|investigadora|docente|profesor|profesora|director|directora|analista|promotor|promotora|[aá]rea t[eé]cnica|departamento t[eé]cnico)\b/i;
+  const LABEL=/^(expositor(?:a|es)?|ponente(?:s)?|por|a cargo de|presentad[oa] por|elaborad[oa] por|autor(?:a|es)?|facilitador(?:a)?)\s*:?\s*/i,TITLEP=/^(ing|dr|dra|lic|mg|msc|m\.sc|blgo|bach|econ|abog|ph\.?d)\.?\s+/i;
+  const knownNames=()=>{const set=new Set();if(typeof nameKey!=="function")return set;for(const r of [...compC,...compI]){const d=r.data||{};for(const v of [d.expositores,d.invitados,d.autores,d.expositor])String(v||"").split(/\s*(?:,|;|\/|\n|\s+y\s+)\s*/).forEach(n=>{const k=nameKey(n);if(k&&k.includes(" "))set.add(k)})}return set};
+  const nameShape=t=>{const w=t.replace(TITLEP,"").split(/\s+/);if(w.length<2||w.length>6)return false;let real=0;
+    for(const x of w){const lx=norm(x).replace(/[^a-zñ]/g,"");if(/^(de|del|la|las|los|y)$/.test(lx))continue;if(/^[A-ZÁÉÍÓÚÑ]\.$/.test(x))continue;
+      if(!/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü'-]+$/.test(x)||STOPN.has(lx))return false;real++}return real>=2};
+  function pickSpeakers(slides,titulo){const known=knownNames(),out=[];
+    slides.forEach(lines=>lines.forEach((l,i)=>{let t=l.t.trim(),sc=0;if(t===titulo||t.length>70)return;
+      if(LABEL.test(t)){t=t.replace(LABEL,"");sc+=3}
+      /* «Nombre Apellido – Cargo» en una sola línea */
+      const parts=t.split(/\s+[-–—|·]\s+|,\s+(?=[a-záéíóú]|Representante|Gerente|Jefe|Asesor|Especialista|Coordinador)/);if(parts.length>1&&ROLE.test(parts[1]))sc+=3;t=parts[0].trim();
+      if(!nameShape(t))return;if(TITLEP.test(t))sc+=3;const nx=lines[i+1]?.t||"";if(ROLE.test(nx))sc+=3;
+      if(typeof nameKey==="function"&&known.has(nameKey(t)))sc+=4;if(sc>=3)out.push({t,sc})}));
+    return[...new Map(out.sort((a,b)=>b.sc-a.sc).map(x=>[norm(x.t),x.t])).values()].slice(0,3)}
   async function readInfo(fl){const sl=await slidesOf(fl);if(!sl.length)return null;const s1=sl[0]||[],all=sl.flat().map(l=>l.t).join("\n"),first=sl.slice(0,2).flat().map(l=>l.t).join("\n"),o={};
     const cand=s1.filter(l=>l.t.length>6&&!/^(charla t[eé]cnica|molinos|aprendiendo|creciendo|fertilizantes?)\b/i.test(l.t)&&!PERS.test(l.t));
     const tl=cand.find(l=>l.title)||cand.slice().sort((a,b)=>b.sz-a.sz)[0];if(tl){o.titulo=tl.t;let i=s1.indexOf(tl);for(let k=0;k<3;k++){const nx=s1[++i];if(!nx||Math.abs(nx.sz-tl.sz)>tl.sz*.15||PERS.test(nx.t)||o.titulo.length+nx.t.length>170||(tl.title&&!nx.title&&nx.sz<tl.sz))break;o.titulo+=" "+nx.t}}
     if(o.titulo&&o.titulo===o.titulo.toUpperCase())o.titulo=o.titulo.charAt(0)+o.titulo.slice(1).toLowerCase();
-    const per=sl.slice(0,2).flat().map(l=>l.t.replace(/^(por|expositor(?:a)?|ponente|a cargo de)\s*:?\s*/i,"")).filter(t=>PERS.test(t)&&t!==o.titulo);if(per.length)o.expositor=[...new Set(per)].slice(0,3).join(", ");
+    {const sp=pickSpeakers(sl.slice(0,2),o.titulo);if(sp.length)o.expositor=sp.join(", ")}
     const fe=(typeof parseFecha==="function")&&parseFecha(first);if(fe)o.fecha=fe;
     o.tipo=/ensayo|investigaci[oó]n|tratamientos?\b|resultados de/i.test(first)?"Investigación / ensayo":/capacitaci[oó]n interna|inducci[oó]n/i.test(first)?"Capacitación interna":"Charla técnica";
     if(typeof cultivosDe==="function"){const cnt=new Map();all.split(/\n/).forEach(l=>cultivosDe(l).forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));const tit=o.titulo?cultivosDe(o.titulo):[];
