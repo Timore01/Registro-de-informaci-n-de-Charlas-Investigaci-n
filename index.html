@@ -153,7 +153,12 @@ dialog::backdrop{background:#0f2b19aa}
 .mini{font:600 13px Inter;border-radius:8px;padding:5px 10px;min-height:32px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--green);white-space:nowrap}.mini:hover{border-color:var(--green)}.mini:focus-visible{outline:3px solid var(--wheat)}.dlc{display:flex;gap:6px}
 .badge{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700;background:var(--soft);color:var(--green);white-space:nowrap}
 .badge.i{background:light-dark(#fbf1d6,#3a3112);color:light-dark(#7a5a00,#e9c46a)}
-#v-reportes{grid-template-columns:minmax(0,1fr);max-width:1600px}
+#v-reportes,#v-presentaciones{grid-template-columns:minmax(0,1fr);max-width:1600px}
+.pilot{font-size:13px;font-weight:700;vertical-align:middle;background:#f5e7b8;color:#6b4e00;border-radius:99px;padding:3px 10px;margin-left:8px}
+.pform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.pform[hidden]{display:none}
+.pform label,.pform .lblx{display:grid;gap:4px;font-size:13px;font-weight:600}.pform .w2{grid-column:span 2}.pform .w4{grid-column:1/-1}.pform input,.pform select{min-height:40px;font-size:15px}.pform .req-s{color:#a1261b}.pform .bad{outline:2px solid #a1261b}
+.pbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.plist td .dlc{flex-wrap:wrap}.plist th{padding:10px;text-align:left}
+@media (max-width:760px){.pform{grid-template-columns:1fr}.pform .w2{grid-column:auto}}
 .item b{display:block}.item small{color:var(--mute)}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
 @media(max-width:600px){fieldset{grid-template-columns:minmax(0,1fr);padding:16px}.guest{grid-template-columns:minmax(0,1fr) 44px}.guest input:nth-child(2){grid-column:1}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:4px}.bars .b{grid-template-columns:5em minmax(0,1fr) 4.8em}.tabs a{padding:10px 12px;font-size:14px}}
@@ -184,7 +189,7 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
   <div class="app">Moliapps · Entregas a rendir <span class="pill">Prototipo · sin conexión a los sistemas</span><span class="modo" id="modo">Conectando…</span><button type="button" class="fbOut" id="fbOut" hidden title="Cerrar sesión">Salir</button></div></div>
   <button class="count" id="openComp" type="button">Compendio (<span id="n">0</span>)</button>
 </div>
-<nav class="tabs" aria-label="Tipo de registro"><a href="#charla" data-v="charla">Registro de charla</a><a href="#investigacion" data-v="investigacion">Registro de investigación / estudios</a><a href="#reportes" data-v="reportes">Listado y reportes</a></nav>
+<nav class="tabs" aria-label="Tipo de registro"><a href="#charla" data-v="charla">Registro de charla</a><a href="#investigacion" data-v="investigacion">Registro de investigación / estudios</a><a href="#reportes" data-v="reportes">Listado y reportes</a><a href="#presentaciones" data-v="presentaciones">Presentaciones</a></nav>
 </header>
 
 <!-- ============ CHARLA ============ -->
@@ -292,13 +297,6 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
         <p class="help">Adjunta de 1 a 3 fotos en JPG, PNG o WebP, de hasta 8 MB cada una. Si subiste el Word arriba, aquí aparecen las fotos que se tomaron de él.</p>
         <input type="file" id="fotos" accept=".jpg,.jpeg,.png,.webp" multiple>
         <div class="thumbs" id="thumbs"></div></div>
-    </fieldset>
-    <fieldset class="onlyDone"><legend><div class="sec"><i>▶</i><h2>Presentación <small style="font-weight:500;color:var(--muted,#6b7f74)">(opcional · piloto)</small></h2></div></legend>
-      <label class="full"><span>Enlace a la presentación</span><input type="url" name="presLink" inputmode="url" placeholder="https://… (OneDrive, SharePoint o Google Drive)"></label>
-      <div class="lbl full"><span>O sube el archivo</span>
-        <p class="help">PDF o PowerPoint de hasta 15 MB. Si pesa más, expórtalo a PDF o usa el enlace.</p>
-        <input type="file" id="presFileC" accept=".pdf,.pptx,.ppt">
-        <div class="presCur" id="presCurC"></div></div>
     </fieldset>
     <div class="actions">
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
@@ -414,13 +412,6 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
         <div id="anexos" style="display:grid;gap:10px"></div>
         <button class="add" type="button" id="addAnx">+ Añadir tabla</button></div>
     </fieldset>
-    <fieldset class=""><legend><div class="sec"><i>▶</i><h2>Presentación <small style="font-weight:500;color:var(--muted,#6b7f74)">(opcional · piloto)</small></h2></div></legend>
-      <label class="full"><span>Enlace a la presentación</span><input type="url" name="presLink" inputmode="url" placeholder="https://… (OneDrive, SharePoint o Google Drive)"></label>
-      <div class="lbl full"><span>O sube el archivo</span>
-        <p class="help">PDF o PowerPoint de hasta 15 MB. Si pesa más, expórtalo a PDF o usa el enlace.</p>
-        <input type="file" id="presFileI" accept=".pdf,.pptx,.ppt">
-        <div class="presCur" id="presCurI"></div></div>
-    </fieldset>
     <div class="actions">
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
       <button class="btn" type="button" id="draftI">Guardar borrador</button>
@@ -462,6 +453,33 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
   </div>
   <div class="rbar"><div class="stats" id="rStats"></div><div class="actions"><button class="btn" type="button" id="rClear">Limpiar filtros</button><span class="toast" id="toastR" role="status"></span></div></div>
   <div class="rwrap" id="rOut"></div>
+</main>
+
+<main class="wrap" id="v-presentaciones" hidden>
+  <div class="head">
+    <div><h1>Presentaciones <small class="pilot">piloto</small></h1><p>Las presentaciones de charlas e investigaciones, en un solo lugar: con enlace de OneDrive, SharePoint o Drive, o como archivo PDF o PowerPoint de hasta 15 MB.</p></div>
+    <div class="actions"><button class="btn pri" type="button" id="pNew" aria-expanded="false" aria-controls="pForm">+ Subir presentación</button></div>
+  </div>
+  <form class="pform" id="pForm" hidden novalidate>
+    <label class="w2">Título<span class="req-s">*</span><input name="titulo" required placeholder="Ej.: Fertilización y manejo nutricional en el cultivo de papa"></label>
+    <label>Tipo<select name="tipo"><option>Charla técnica</option><option>Investigación / ensayo</option><option>Capacitación interna</option><option>Otro</option></select></label>
+    <label>Fecha<input type="date" name="fecha"></label>
+    <label>Expositor(es)<input name="expositor" placeholder="Ej.: Araceli Barzola"></label>
+    <label>Tema<input name="tema" placeholder="Ej.: Nutrición de cultivos"></label>
+    <label>Cultivo(s)<input name="cultivo" placeholder="Ej.: Papa"></label>
+    <label class="w2">Registro relacionado <small>(opcional)</small><select name="registro"></select></label>
+    <label class="w2">Enlace<input type="url" name="link" inputmode="url" placeholder="https://… (OneDrive, SharePoint o Google Drive)"></label>
+    <div class="w2 lblx"><span>Archivo <small>(PDF o PowerPoint, hasta 15 MB)</small></span><input type="file" id="pFile" accept=".pdf,.pptx,.ppt"><div class="presCur" id="pCur"></div></div>
+    <p class="help w4">Pon el enlace, el archivo o ambos. Si el PowerPoint pesa más de 15 MB, expórtalo a PDF o súbelo a OneDrive y pega el enlace.</p>
+    <div class="w4 pbtns"><button class="btn pri" type="submit">Guardar presentación</button><button class="btn" type="button" id="pCancel">Cancelar</button><span class="toast" id="toastP" role="status"></span></div>
+  </form>
+  <div class="filters" id="pFilters">
+    <label class="q">Buscar<input type="search" id="pQ" placeholder="Título, expositor, tema, cultivo…"></label>
+    <label>Tipo<select id="pfTipo"></select></label><label>Expositor<select id="pfExpo"></select></label><label>Subido por<select id="pfReg"></select></label>
+    <div class="moreBtn"><button class="btn" type="button" id="pClear">Limpiar filtros</button></div>
+  </div>
+  <div class="rbar"><div class="stats" id="pStats"></div></div>
+  <div class="rwrap" id="pOut"></div>
 </main>
 
 <datalist id="ubiList"></datalist>
@@ -600,6 +618,8 @@ const htmlT=t=>t&&tImg(t)?`<figure class="ffig"><img src="${esc(tImg(t))}" alt="
 const pics=(l,cls="")=>l&&l.length?`<div class="fphotos ${cls}">${l.map(u=>`<img src="${u}" alt="">`).join("")}</div>`:"";
 
 /* ---------- compendio ---------- */
+const KP="molinos-presentaciones";let compP=[];
+const presOf=(k,id)=>compP.filter(p=>p.data?.registro===k+":"+id);
 const KC="molinos-compendio",KDC="molinos-borrador",KI="molinos-estudios",KDI="molinos-borrador-estudio";
 let compC=[],compI=[],dlgMode="";
 const updCount=()=>$("#n").textContent=compC.length+compI.length;
@@ -623,7 +643,7 @@ function setMode(m,txt){S.mode=m;const el=$("#modo");el.classList.toggle("on",m=
   document.querySelectorAll(".saveNote").forEach(n=>n.textContent=m==="db"
     ?"Los registros y las imágenes se guardan en el compendio compartido de la organización. Los borradores quedan solo en este navegador."
     :"Modo local: los datos se guardan solo en este navegador y las imágenes no se conservan entre visitas."+(window.claude?" Inicia sesión en Claude para usar el compendio compartido.":""))}
-function useLocal(txt){seedLocalHist();compC=(load(KC)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);compI=(load(KI)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);setMode("local",txt);updCount();refreshReport();loadLocalFiles().then(refreshReport)}
+function useLocal(txt){seedLocalHist();compP=(load(KP)||[]).map(r=>({creado:r.saved,autor:r.autor||null,autorNombre:r.autorNombre||"",...r}));try{P.render()}catch(_){}compC=(load(KC)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);compI=(load(KI)||[]).map(r=>({creado:r.saved,...r})).sort(byDate);setMode("local",txt);updCount();refreshReport();loadLocalFiles().then(refreshReport)}
 const unpack=d=>{const x=d.data();let data={};try{data=JSON.parse(x.json||"{}")}catch(_){}return{id:d.id,data,fotos:x.fotos||[],imgs:x.imgs||{},original:x.original||null,autor:x.autor||null,autorNombre:x.autorNombre||"",editorNombre:x.editorNombre||"",creado:x.creado||"",actualizado:x.actualizado||""}};
 const fechaHora=iso=>{if(!iso)return"";const d=new Date(iso);if(isNaN(d))return"";return d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false})};
 /* ---------- Firebase (versión de GitHub): compendio compartido con inicio de sesión ---------- */
@@ -689,7 +709,8 @@ function startShared(db,assets){
       if(!snap.metadata.fromCache&&++got===2){clearTimeout(timer);seedSharedHist()}setMode("db");updCount();refreshReport();if(dlg.open&&dlgMode==="comp")showComp()},
     e=>{clearTimeout(timer);if(e.code==="revoked"||e.code==="not_granted")useLocal("Modo local · sin acceso al compendio");
       else if(e.code==="permission-denied")setMode("init","Sin permiso para el compendio");else setMode("db","Compendio compartido · error de conexión")}));
-  sub("charlas",l=>compC=l);sub("estudios",l=>compI=l)}
+  sub("charlas",l=>compC=l);sub("estudios",l=>compI=l);
+  UNSUB.push(db.collection("presentaciones").onSnapshot(snap=>{compP=snap.docs.map(unpack).sort((a,b)=>String(b.data.fecha||b.creado).localeCompare(String(a.data.fecha||a.creado)));P.render();refreshReport()},()=>{}))}
 async function upImgs(list){const ids=[],figs=[];let fail=0;
   for(const x of list){const n0=ids.length;await upOne(x);if(ids.length>n0)figs.push({cap:x.cap||"",pos:x.pos??null})}
   return{ids,fail,figs};
@@ -713,6 +734,7 @@ function presCtl(inp,cur,onMsg,onChange){let nf=null,ex=null;
     if(fl.size>PRES_MAX){onMsg(`La presentación pesa ${(fl.size/1e6).toFixed(0)} MB; el máximo es 15 MB. Expórtala a PDF o pega el enlace.`);inp.value="";return}nf=fl;show();onChange()};
   return{set(o){nf=null;ex=o?.presentacion?.id?o.presentacion:null;inp.value="";show()},peek:()=>nf?{name:nf.name}:ex,
     async upload(){if(nf){const r=await upPres(nf);if(r){ex=r;nf=null;show()}return r||false}return ex}}}
+const presBlk=(k,id)=>{const l=presOf(k,id);if(!l.length)return"";return`<div class="who" style="margin:6px 0 10px"><b>Presentación:</b> ${l.map(p=>{const u=presUrl(p.data.link);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(p.data.titulo||"Abrir")}</a>`:`${esc(p.data.titulo||p.data.archivo?.name||"archivo")} <small>(en la pestaña Presentaciones)</small>`}).join(" · ")}</div>`};
 const presHtml=o=>{const l=presUrl(o.presLink),fl=o.presentacion;if(!l&&!fl?.name)return"";
   return`<div class="blk"><h4>Presentación</h4><p>${l?`<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">Abrir presentación (enlace)</a>`:""}${l&&fl?.name?"<br>":""}${fl?.name?`Archivo: ${esc(fl.name)}`:""}</p></div>`};
 async function persist(kind,rec){
@@ -741,7 +763,7 @@ const whoLine=(r,ps)=>{if(r.data?.historico)return`<p class="who">Importado del 
   if(!r.autor&&!r.creado)return"";const who=r.autorNombre||(r.autor?ps[r.autor]?.name:"")||(r.autor?"un colega":"");
   let t=`<p class="who">Registrado${who?" por <b>"+esc(who)+"</b>":""}${r.creado?" el "+esc(fechaHora(r.creado)):""}</p>`;
   if(r.actualizado&&r.creado&&Date.parse(r.actualizado)-Date.parse(r.creado)>120000)t+=`<p class="who">Última edición${r.editorNombre?" por "+esc(r.editorNombre):""} el ${esc(fechaHora(r.actualizado))}</p>`;return t};
-async function openRec(kind,r){await ensureFiles(recFileIds(r));const ps=await names([r]);const w=whoLine(r,ps);
+async function openRec(kind,r){await ensureFiles(recFileIds(r));const ps=await names([r]);const w=whoLine(r,ps)+presBlk(kind,r.id);
   const cd=codeOf(r);const w2=cd?`<p class="who"><span class="code">${esc(cd)}</span></p>`:"";
   if(kind==="c")showFicha(w2+w+C.ficha(r.data,blobUrls(r.fotos)),canDel(r)||S.mode==="db"?()=>{go("charla");C.edit(r)}:null,{k:"c",r});
   else showFicha(w2+w+I.ficha(r.data,{suelo:blobUrls(r.imgs?.suelo),met:blobUrls(r.imgs?.met),res:blobUrls(r.imgs?.res),anx:blobUrls(r.imgs?.anx)}),()=>{go("investigacion");I.edit(r)},{k:"i",r})}
@@ -1256,8 +1278,7 @@ function setCultivos(v,mark){const parts=String(v||"").split(/\s*(?:,|;|\/|\s+y\
   for(const p of parts){const m=cultivosDe(p);if(m.length)m.forEach(x=>on.add(x));else otros.push(p)}
   f.querySelectorAll("[name=cultivos]").forEach(c=>c.checked=on.has(c.value));f.elements.otroCultivo.value=otros.join(", ");
   if(mark&&(on.size||otros.length)){f.querySelector('[data-group="cultivos"]').classList.add("auto");if(otros.length)f.elements.otroCultivo.classList.add("auto")}}
-const PRC=presCtl($("#presFileC"),$("#presCurC"),m=>toast("#toastC",m),()=>render());
-function fill(o){f.reset();PRC.set(o);fotos.clear();guests.innerHTML="";partPrevC=o?.participacion||null;partKeyC="";$("#tPartC").innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
+function fill(o){f.reset();fotos.clear();guests.innerHTML="";partPrevC=o?.participacion||null;partKeyC="";$("#tPartC").innerHTML="";f.elements.oficina.classList.remove("autoOf");$("#ofHint").textContent=OF_HINT;setCultivos(o?.cultivo);for(const [k,v] of Object.entries(o||{})){
     if(k==="temas")f.querySelectorAll('[name=temas]').forEach(c=>c.checked=v.includes(c.value));
     else if(k==="sorteo")f.sorteo.checked=v==="Sí";else if(f.elements[k]&&typeof v==="string"&&f.elements[k].type!=="file")f.elements[k].value=v}
   ubi.set(o?.departamento,o?.provincia,o?.distrito);setPremios(o?.premios?.rows);toggleSorteo();
@@ -1275,7 +1296,7 @@ function ficha(o,ph){const exps=[o.expMolinos,o.expOtros].filter(Boolean).join("
    +n(5,"Sitio",[o.local,ub,o.latitud||o.longitud?"Coordenadas: "+[o.latitud&&"Lat. "+o.latitud,o.longitud&&"Long. "+o.longitud].filter(Boolean).join(" · "):"",o.altitud?"Altitud: "+o.altitud+" msnm":""].filter(Boolean).join("\n"))
    +(mapUrl(o.latitud,o.longitud)?`<p class="note" style="margin-top:-6px"><a href="${mapUrl(o.latitud,o.longitud)}" target="_blank" rel="noopener">Ver el sitio en el mapa</a></p>`:"")+n(6,"Evento",o.evento)+n(7,"Objetivo",o.objetivo)
    +(RPM(o)?"":n(8,"Número de asistentes",o.asistentes?o.asistentes+" asistentes"+(o.perfil?" ("+o.perfil+")":""):"")
-   +n(9,"Productos promocionados",o.productos)+(pregSplit(o.preguntas).length?`<div class="blk"><h4>10. Preguntas de los asistentes</h4><ul class="preg">${pregSplit(o.preguntas).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`:"")+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)+presHtml(o)
+   +n(9,"Productos promocionados",o.productos)+(pregSplit(o.preguntas).length?`<div class="blk"><h4>10. Preguntas de los asistentes</h4><ul class="preg">${pregSplit(o.preguntas).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`:"")+n(11,"Impacto",o.impacto)+n(12,"Comentarios",o.comentarios)
    +n(13,"Otros",[o.materiales,o.sorteo==="Sí"&&!o.premios?.rows?.length?"Se realizó un sorteo.":""].filter(Boolean).join("\n"))
    +(o.sorteo==="Sí"&&o.premios?.rows?.length?`<div class="blk"><h4>Sorteo</h4>${htmlT(o.premios)}${premTotal(o)?`<p class="cap">Valor total de los premios: S/ ${premTotal(o).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>`:""}</div>`:"")
    +pics(ph))+(o.word?`<p class="note">Informe adjunto: ${esc(o.word)}</p>`:"");
@@ -1306,7 +1327,7 @@ const PQ=(()=>{const ul=$("#pregList"),ta=f.elements.preguntas;let last=null;
   const load=()=>{if(ta.value===last)return;ul.innerHTML="";const qs=pregSplit(ta.value);(qs.length?qs:[""]).forEach(q=>add(q));ta.value=last=qs.join("\n")};
   $("#pregAdd").onclick=()=>{const em=[...ul.querySelectorAll("input")].find(i=>!i.value.trim());if(em){em.focus();return}add("",null,true)};
   return{load}})();
-function render(){syncPartC();PQ.load();const o=data();o.presentacion=PRC.peek();o.presLink=presUrl(o.presLink);
+function render(){syncPartC();PQ.load();const o=data();
   {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
   {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
   {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
@@ -1432,7 +1453,6 @@ f.onsubmit=e=>{e.preventDefault();const o=data(),m=missing(o);mark(f,m,{exposito
 async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled=true;toast("#toastC","Guardando…");
   try{const up=await upImgs(fotos.get());const prev=compC.find(r=>r.id===editId);
     const original=await upOriginal(MC.active()?await MC.file():$("#word").files[0],prev?.original);
-    {const pr=await PRC.upload();if(pr===false){toast("#toastC","No se pudo subir la presentación. Revisa el archivo o pega el enlace.");return}o.presentacion=pr||null;o.presLink=presUrl(o.presLink)}
     o.codigo=assignCode("c",o,prev);
     const rec={id:editId||newId(),data:o,fotos:up.ids,original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("c",rec);if(r!=="ok"){toast("#toastC",saveMsg(r,"Charla"));return}
@@ -1472,8 +1492,7 @@ let partPrevI=null,partKeyI="";
 function syncPartI(){const names=namesOf(f.elements.autores.value),box=$("#partI");
   if(names.length<2){box.hidden=true;partKeyI="";return}box.hidden=false;const key=names.map(nameKey).join("|");
   if(key!==partKeyI){const prev=$("#tPartI").querySelector("tbody")?readPart($("#tPartI"),"Aporte al trabajo"):partPrevI;partTable($("#tPartI"),names,prev||partPrevI,["Autor principal","Coautor","Colaborador"],"Aporte al trabajo");partKeyI=key}}
-const PRI=presCtl($("#presFileI"),$("#presCurI"),m=>toast("#toastI",m),()=>render());
-function fill(o){o=o||{};f.reset();PRI.set(o);origI=null;partPrevI=o.participacion||null;partKeyI="";$("#tPartI").innerHTML="";iS.clear();iM.clear();iR.clear();iA.clear();for(const [k,v] of Object.entries(o))if(f.elements[k]&&typeof v==="string")f.elements[k].value=v;f.querySelectorAll("[name=temas]").forEach(c=>c.checked=(o.temas||[]).includes(c.value));
+function fill(o){o=o||{};f.reset();origI=null;partPrevI=o.participacion||null;partKeyI="";$("#tPartI").innerHTML="";iS.clear();iM.clear();iR.clear();iA.clear();for(const [k,v] of Object.entries(o))if(f.elements[k]&&typeof v==="string")f.elements[k].value=v;f.querySelectorAll("[name=temas]").forEach(c=>c.checked=(o.temas||[]).includes(c.value));
   etable($("#tTrat"),o.trat?.cols?.length?o.trat.cols:TCOLS,o.trat?.rows||[],{ph:["T0","","",""]});
   etable($("#tChart"),["Tratamiento","Valor"],o.chart?.rows||[],{fixedCols:true,ph:["T0","0"]});
   ubi.set(o.departamento,o.provincia,o.distrito);
@@ -1498,12 +1517,12 @@ function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk
      +(o.trat?.rows?.length?`<p class="cap">Tratamientos</p>${htmlT(o.trat)}`:"")+capP("Metodología",o.metodologia)+mix(o.metTablas,im.met,o.figs?.met)+capP("Factores en estudio",o.parametros))
    +sec(3,"Resultados",(o.resultados?`<p>${esc(o.resultados)}</p>`:"")+chart(o)+mix(o.resTablas,im.res,o.figs?.res)+(o.discusion?`<p class="cap">Discusión</p><p>${esc(o.discusion)}</p>`:""))
    +txt(4,"Conclusiones y recomendaciones",o.conclusiones)
-   +sec(5,"Anexos",mix(o.anexos,im.anx,o.figs?.anx))+presHtml(o);
+   +sec(5,"Anexos",mix(o.anexos,im.anx,o.figs?.anx));
   return `<article class="ficha"><div class="fh"><small>${meta}</small><h3>${esc(o.titulo||"Nuevo ensayo")}</h3>${o.autores?`<span class="au">${esc(o.autores)}</span>`:""}</div>
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
-function render(){syncPartI();const o=data();o.presentacion=PRI.peek();o.presLink=presUrl(o.presLink);{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){syncPartI();const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
 $("#addResT").onclick=()=>{const b=$("#resTablas");addAnx(undefined,b);b.lastChild.querySelector(".capin").focus();render()};
@@ -1578,7 +1597,6 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
   try{const a=await upImgs(iS.get()),b=await upImgs(iR.get()),c=await upImgs(iA.get()),d=await upImgs(iM.get());const prev=compI.find(r=>r.id===editId);
     const tf=await upTabImgs();const strip=ts=>ts.map(({imgUrl,...t})=>t);o.anexos=strip(readTabs(anx));o.resTablas=strip(readTabs($("#resTablas")));o.metTablas=strip(readTabs($("#metTablas")));
     const original=await upOriginal(MI.active()?await MI.file():origI,prev?.original);
-    {const pr=await PRI.upload();if(pr===false){toast("#toastI","No se pudo subir la presentación. Revisa el archivo o pega el enlace.");return}o.presentacion=pr||null;o.presLink=presUrl(o.presLink)}
     o.codigo=assignCode("i",o,prev);
     o.figs={suelo:a.figs,met:d.figs,res:b.figs,anx:c.figs};
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
@@ -1604,7 +1622,7 @@ fill(load(KDI));FR.push(render);return{ficha,edit}})();
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const CANON=new Map(),SIN="(sin dato)",split=t=>String(t||"").split(/[,;\n/]+|\s+y\s+/).map(x=>x.trim().replace(/^(ing|dr|dra|lic|mg|ms|m\.?\s?sc|ph\.?\s?d|blgo|blga)\.?\s+/i,"").trim()).filter(Boolean);
 const dd=d=>d?d.split("-").reverse().join("/"):"";
-const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"],["regPor","Registrado por"],["regFecha","Fecha y hora de registro"],["presLink","Enlace de presentación"]];
+const COLS=[["codigo","Código"],["tipo","Tipo"],["anio","Año"],["mes","Mes"],["fecha","Fecha de presentación / instalación"],["fechaFin","Fecha de conclusión"],["titulo","Título"],["organizador","Organizador"],["expos","Expositor(es)"],["temas","Tema(s)"],["lugar","Lugar"],["suc","Sucursal"],["cultivo","Cultivo"],["cliente","Cliente / tercero"],["estado","Estado"],["parametros","Parámetros"],["coords","Coordenadas"],["altitud","Altitud (msnm)"],["temp","Temperatura"],["asistentes","Asistentes"],["regPor","Registrado por"],["regFecha","Fecha y hora de registro"],["presTxt","Presentación"]];
 let sortK="fecha",sortD=-1;
 function rows(){const out=[];
   for(const r of compC){const o=r.data||{},ex=[...split(o.expMolinos),...split(o.expOtros)].filter(x=>x!=="-");
@@ -1619,7 +1637,7 @@ function rows(){const out=[];
     const acc=t=>/[^\x00-\x7f]/.test(t)?1:0;CANON.clear();for(const [k,m] of cnt)CANON.set(k,[...m.entries()].sort((a,b)=>acc(b[0])-acc(a[0])||b[1]-a[1])[0][0]);
     for(const x of out)x.expList=[...new Set(x.expList.map(n=>CANON.get(nameKey(n))||n))]}
   const cm=codeMap().map;
-  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);x.presLink=presUrl(x.rec.data?.presLink);x.presTxt=(x.presLink||x.rec.data?.presentacion?.id)?"Con presentación":"Sin presentación";
+  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);x.presN=presOf(x.k,x.id).length;x.presTxt=x.presN?"Con presentación":"Sin presentación";
     x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha),x.regPor].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
 const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"],fRegPor:["regPor","Todos"],fPres:["presTxt","Todas"]};
@@ -1639,7 +1657,7 @@ function groups(list,g){if(!g)return[["",list]];const m=new Map();
   const ent=[...m.entries()];ent.sort((a,b)=>!a[0]?1:!b[0]?-1:["anio","mes","fecha"].includes(g)?b[0].localeCompare(a[0]):a[0].localeCompare(b[0],"es"));return ent}
 const cell=(x,k)=>{const v=x[k];if(k==="tipo")return`<span class="badge ${x.k}">${esc(v)}</span>`;if(k==="fecha"||k==="fechaFin")return esc(dd(v));return esc(v)};
 function table(list){return`<div class="tscroll"><table class="rt"><thead><tr><th scope="col" class="selc"><span style="display:block;padding:10px" title="Marca los registros que quieras eliminar">✓</span></th><th scope="col"><span style="display:block;padding:10px">Descargar</span></th>${COLS.map(([k,t])=>`<th scope="col" aria-sort="${sortK===k?(sortD>0?"ascending":"descending"):"none"}"><button type="button" data-s="${k}">${esc(t)}${sortK===k?(sortD>0?" ▲":" ▼"):""}</button></th>`).join("")}</tr></thead>
-  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="ver" title="Ver ${esc(x.rec.original.name||"el documento original")}">Ver</button><button type="button" class="mini" data-dl="orig" title="Descargar ${esc(x.rec.original.name||"el documento original")}">Original</button>`:""}${x.presLink?`<a class="mini" href="${esc(x.presLink)}" target="_blank" rel="noopener noreferrer" title="Abrir la presentación (enlace)">Presentación</a>`:x.rec.data?.presentacion?.id?`<button type="button" class="mini" data-dl="${/\.pdf$/i.test(x.rec.data.presentacion.name||"")?"presver":"pres"}" title="${esc(x.rec.data.presentacion.name||"Presentación")}">Presentación</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="ver" title="Ver ${esc(x.rec.original.name||"el documento original")}">Ver</button><button type="button" class="mini" data-dl="orig" title="Descargar ${esc(x.rec.original.name||"el documento original")}">Original</button>`:""}${x.presN?`<button type="button" class="mini" data-pres="${x.k}:${esc(x.id)}" title="Ver la(s) presentación(es) de este registro">Presentación${x.presN>1?" ("+x.presN+")":""}</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 let cur=[];const SEL=new Set();
 function selUI(){const b=$("#rDel");if(b.classList.contains("sure"))return;const n=[...SEL].filter(k=>{const [t,...r]=k.split(":");return(t==="c"?compC:compI).some(x=>x.id===r.join(":"))}).length;b.disabled=!n;b.textContent=`Eliminar seleccionados (${n})`}
 function render(){const all=rows();options(all);const list=filtered(all);cur=list;const g=$("#rGroup").value;
@@ -1657,7 +1675,7 @@ $("#rMoreBtn").onclick=()=>moreOpen($("#rMore").hidden);
 $("#fTipo").addEventListener("change",e=>{if(e.target.value)moreOpen(true)});
 $("#rFilters").addEventListener("change",moreLbl);
 $("#rOut").addEventListener("click",e=>{const cb=e.target.closest("[data-sel]");if(cb){e.stopPropagation();if(cb.checked)SEL.add(cb.dataset.sel);else SEL.delete(cb.dataset.sel);selUI();return}
-  if(e.target.closest("td.selc")||e.target.closest("a[href]"))return;const d=e.target.closest("[data-dl]");if(d){const tr=d.closest("tr[data-id]"),list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)downloadRec(tr.dataset.k,r,d.dataset.dl,d);return}
+  if(e.target.closest("td.selc")||e.target.closest("a[href]"))return;{const pb=e.target.closest("[data-pres]");if(pb){P.showFor(pb.dataset.pres);return}}const d=e.target.closest("[data-dl]");if(d){const tr=d.closest("tr[data-id]"),list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)downloadRec(tr.dataset.k,r,d.dataset.dl,d);return}
   const b=e.target.closest("[data-s]");if(b){const k=b.dataset.s;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k.startsWith("fecha")||k==="anio"?-1:1}render();return}
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
@@ -1696,9 +1714,60 @@ $("#rXlsx").onclick=async()=>{const btn=$("#rXlsx");if(!cur.length){toast("#toas
 return{render}})();
 
 /* ---------- vistas ---------- */
-function go(v){if(!["charla","investigacion","reportes"].includes(v))v="charla";
+/* ---------- Pestaña «Presentaciones» (piloto) ---------- */
+const pdd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):(v||"");
+const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const showCur=()=>{$("#pCur").innerHTML=nf?`<span>📎 ${esc(nf.name)} · ${nf.size<1e6?Math.max(1,Math.round(nf.size/1e3))+" KB":(nf.size/1e6).toFixed(1)+" MB"}</span><button type="button" class="x">Quitar</button>`:"";
+    $("#pCur .x")?.addEventListener("click",()=>{nf=null;$("#pFile").value="";showCur()})};
+  $("#pFile").onchange=()=>{const fl=$("#pFile").files[0];if(!fl)return;
+    if(!/\.(pdf|pptx?)$/i.test(fl.name)){toast("#toastP","El archivo debe ser PDF o PowerPoint.");$("#pFile").value="";return}
+    if(fl.size>PRES_MAX){toast("#toastP",`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB; el máximo es 15 MB. Expórtalo a PDF o pega el enlace.`);$("#pFile").value="";return}nf=fl;showCur()};
+  const regOpts=()=>{const sel=f.elements.registro,cur=sel.value,code=(k,r)=>codeOf(r)||"";
+    const items=[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].filter(([,r])=>!r.data?.historico||true).sort((a,b)=>String(b[1].data?.fecha||"").localeCompare(String(a[1].data?.fecha||"")));
+    sel.innerHTML=`<option value="">— Ninguno —</option>`+items.map(([k,r])=>`<option value="${k}:${esc(r.id)}"${cur===k+":"+r.id?" selected":""}>${esc([code(k,r),pdd(r.data?.fecha||""),r.data?.titulo||"(sin título)"].filter(Boolean).join(" · ").slice(0,140))}</option>`).join("")};
+  const open=on=>{f.hidden=!on;$("#pNew").setAttribute("aria-expanded",String(on));if(on){regOpts();f.elements.titulo.focus()}};
+  const reset=()=>{f.reset();nf=null;showCur();f.querySelectorAll(".bad").forEach(e=>e.classList.remove("bad"))};
+  $("#pNew").onclick=()=>open(f.hidden);$("#pCancel").onclick=()=>{reset();open(false)};
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),d=Object.fromEntries([...fd.entries()].map(([k,v])=>[k,String(v).trim()]));
+    f.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"));
+    if(!d.titulo){f.elements.titulo.classList.add("bad");toast("#toastP","Escribe el título de la presentación.");return}
+    d.link=presUrl(d.link);if(!d.link&&!nf){f.elements.link.classList.add("bad");toast("#toastP","Pega un enlace o sube un archivo.");return}
+    const btn=f.querySelector("[type=submit]");btn.disabled=true;toast("#toastP","Guardando…");
+    try{if(nf){const a=await upPres(nf);if(!a){toast("#toastP","No se pudo subir el archivo. Prueba con un PDF o pega el enlace.");return}d.archivo=a}
+      const rec={id:newId(),data:d,autor:S.me||null,autorNombre:S.myName||"",creado:new Date().toISOString()};
+      if(S.mode==="db"){await S.db.collection("presentaciones").doc(rec.id).set({json:JSON.stringify(d),titulo:d.titulo,autor:rec.autor,autorNombre:rec.autorNombre,editorNombre:S.myName||"",creado:rec.creado,actualizado:rec.creado})}
+      else{const l=(load(KP)||[]).concat([{id:rec.id,saved:rec.creado,data:d,autor:rec.autor,autorNombre:rec.autorNombre}]);if(!save(KP,l))throw 0;compP=l.map(r=>({creado:r.saved,...r}))}
+      toast("#toastP","Presentación guardada.");reset();open(false);render();refreshReport()}
+    catch(x){toast("#toastP",x?.code==="permission-denied"||x?.code==="invalid_argument"?"No tienes permiso para guardar. Vuelve a iniciar sesión.":"No se pudo guardar. Inténtalo de nuevo.")}
+    finally{btn.disabled=false}};
+  const opt=(id,vals,lbl)=>{const sel=$("#"+id),cur=sel.value;sel.innerHTML=`<option value="">${lbl}</option>`+[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")).map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("")};
+  const regName=k=>{if(!k)return"";const [t,...r]=k.split(":"),id=r.join(":"),x=(t==="c"?compC:compI).find(z=>z.id===id);return x?[codeOf(x),x.data?.titulo].filter(Boolean).join(" · "):"(registro eliminado)"};
+  function render(){if($("#v-presentaciones").hidden&&!FOR)return;
+    const all=compP;opt("pfTipo",all.map(p=>p.data.tipo),"Todos");opt("pfExpo",all.flatMap(p=>String(p.data.expositor||"").split(/\s*[,;]\s*|\s+y\s+/)),"Todos");opt("pfReg",all.map(p=>p.autorNombre),"Todos");
+    const q=norm($("#pQ").value).split(/\s+/).filter(Boolean),t=$("#pfTipo").value,ex=$("#pfExpo").value,rg=$("#pfReg").value;
+    const list=all.filter(p=>{const d=p.data;if(FOR&&d.registro!==FOR)return false;if(t&&d.tipo!==t)return false;if(ex&&!norm(d.expositor).includes(norm(ex)))return false;if(rg&&p.autorNombre!==rg)return false;
+      const hay=norm([d.titulo,d.tipo,d.expositor,d.tema,d.cultivo,d.fecha,pdd(d.fecha||""),p.autorNombre,regName(d.registro),d.archivo?.name].join(" "));return q.every(w=>hay.includes(w))});
+    $("#pStats").innerHTML=`<span><b>${list.length}</b> de ${all.length} presentaciones</span>`+(FOR?`<span>Solo las de: <b>${esc(regName(FOR))}</b> <button type="button" class="mini" id="pAll">Ver todas</button></span>`:"");
+    $("#pAll")?.addEventListener("click",()=>{FOR="";render()});
+    out.innerHTML=list.length?`<div class="tscroll"><table class="rt plist"><thead><tr><th scope="col">Abrir</th><th scope="col">Título</th><th scope="col">Tipo</th><th scope="col">Expositor(es)</th><th scope="col">Tema / cultivo</th><th scope="col">Fecha</th><th scope="col">Registro relacionado</th><th scope="col">Subido por</th><th scope="col"></th></tr></thead><tbody>${list.map(p=>{const d=p.data,u=presUrl(d.link),a=d.archivo,pdf=/\.pdf$/i.test(a?.name||"");
+      return`<tr data-p="${esc(p.id)}"><td><div class="dlc">${u?`<a class="mini" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Enlace</a>`:""}${a?.id&&pdf?`<button type="button" class="mini" data-pa="ver">Ver</button>`:""}${a?.id?`<button type="button" class="mini" data-pa="dl" title="${esc(a.name)}">Descargar</button>`:""}</div></td>
+        <td>${esc(d.titulo||"")}</td><td>${esc(d.tipo||"")}</td><td>${esc(d.expositor||"")}</td><td>${esc([d.tema,d.cultivo].filter(Boolean).join(" · "))}</td><td>${esc(pdd(d.fecha||""))}</td>
+        <td>${d.registro?`<button type="button" class="mini" data-pa="reg">${esc(regName(d.registro).slice(0,60))}</button>`:""}</td><td>${esc(p.autorNombre||"")}<br><small>${esc(fechaHora(p.creado))}</small></td>
+        <td>${S.mode!=="db"||S.canEdit||(p.autor&&p.autor===S.me)?`<button type="button" class="mini del" data-pa="del">Eliminar</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`
+      :`<p class="help" style="padding:18px">${all.length?"Ninguna presentación coincide con los filtros.":"Aún no hay presentaciones. Usa «+ Subir presentación» para agregar la primera."}</p>`}
+  out.addEventListener("click",async e=>{const b=e.target.closest("[data-pa]");if(!b)return;const p=compP.find(x=>x.id===b.closest("tr").dataset.p);if(!p)return;const a=b.dataset.pa,d=p.data;
+    if(a==="reg"){const [k,...r]=d.registro.split(":"),id=r.join(":"),x=(k==="c"?compC:compI).find(z=>z.id===id);if(x)openRec(k,x);return}
+    if(a==="ver"){const rr={data:{presentacion:d.archivo}};const old=b.textContent;b.textContent="Abriendo…";try{await viewOriginal("p",rr,null,"pres");$("#dAct [data-a=back]")?.remove()}finally{b.textContent=old}return}
+    if(a==="dl"){const old=b.textContent;b.disabled=true;b.textContent="Descargando…";try{const bl=await origBlob(d.archivo);if(!bl)throw 0;await saveBlob(d.archivo.name||"presentacion",bl);b.textContent="Descargado"}catch(x){b.textContent=x?.code==="declined"?"Cancelado":"No se pudo"}finally{setTimeout(()=>{b.disabled=false;b.textContent=old},2000)}return}
+    if(a==="del"){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="¿Eliminar? Confirmar";setTimeout(()=>{b.classList.remove("sure");b.textContent="Eliminar"},4000);return}
+      try{if(S.mode==="db")await S.db.collection("presentaciones").doc(p.id).delete();else{const l=(load(KP)||[]).filter(x=>x.id!==p.id);save(KP,l);compP=l.map(r=>({creado:r.saved,...r}))}render();refreshReport()}
+      catch(_){b.textContent="Sin permiso"}}});
+  $("#pFilters").addEventListener("input",render);$("#pFilters").addEventListener("change",render);
+  $("#pClear").onclick=()=>{$("#pQ").value="";["pfTipo","pfExpo","pfReg"].forEach(i=>$("#"+i).value="");FOR="";render()};
+  return{render,showFor(k){FOR=k;go("presentaciones");render()}}})();
+function go(v){if(!["charla","investigacion","reportes","presentaciones"].includes(v))v="charla";
   document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  $("#v-charla").hidden=v!=="charla";$("#v-investigacion").hidden=v!=="investigacion";$("#v-reportes").hidden=v!=="reportes";if(v==="reportes")R.render();
+  $("#v-charla").hidden=v!=="charla";$("#v-investigacion").hidden=v!=="investigacion";$("#v-reportes").hidden=v!=="reportes";$("#v-presentaciones").hidden=v!=="presentaciones";if(v==="reportes")R.render();if(v==="presentaciones")P.render();
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}}
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
 go(location.hash.slice(1));
