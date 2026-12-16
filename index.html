@@ -300,7 +300,7 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
     </fieldset>
     <div class="actions">
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
-      <button class="btn" type="button" id="draftC">Guardar borrador</button>
+      <button class="btn" type="button" id="draftC">Guardar borrador</button><button class="btn" type="button" id="draftsC">Mis borradores</button>
       <span class="toast" id="toastC" role="status"></span>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
@@ -414,7 +414,7 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
     </fieldset>
     <div class="actions">
       <button class="btn pri" type="submit">Guardar y generar ficha</button>
-      <button class="btn" type="button" id="draftI">Guardar borrador</button>
+      <button class="btn" type="button" id="draftI">Guardar borrador</button><button class="btn" type="button" id="draftsI">Mis borradores</button>
       <span class="toast" id="toastI" role="status"></span>
     </div>
     <p class="note">* Campos obligatorios propuestos. <span class="saveNote"></span></p>
@@ -642,7 +642,8 @@ let R=null,FR=[];const refreshReport=()=>{if(R&&!$("#v-reportes").hidden)R.rende
 const S={mode:"init",db:null,assets:null,user:null,me:null,canEdit:false};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const byDate=(a,b)=>String(b.creado||"").localeCompare(String(a.creado||""));
-function setMode(m,txt){S.mode=m;const el=$("#modo");el.classList.toggle("on",m==="db");
+function drCounts(){try{DR.cnt("c");DR.cnt("i")}catch(_){}}
+function setMode(m,txt){if(S.mode!==m)setTimeout(drCounts,400);S.mode=m;const el=$("#modo");el.classList.toggle("on",m==="db");
   el.textContent=txt||(m==="db"?"Compendio compartido":"Modo local · solo este navegador");
   document.querySelectorAll(".saveNote").forEach(n=>n.textContent=m==="db"
     ?"Los registros y las imágenes se guardan en el compendio compartido de la organización. Los borradores quedan solo en este navegador."
@@ -756,6 +757,31 @@ async function remove(kind,id){
 const saveMsg=(r,what)=>r==="ok"?`${what} guardada en el compendio.`:r==="perm"?(S.assets?.get?"No tienes permiso para guardar en el compendio. Vuelve a iniciar sesión o pide acceso al administrador del registro.":"No tienes permiso para guardar en el compendio. Pide acceso de Colaborador al dueño de la página."):r==="quota"?"El compendio está lleno; no se pudo guardar.":"No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 const canDel=r=>S.mode!=="db"||S.canEdit||(r.autor&&r.autor===S.me);
 
+/* ---------- borradores: varios por tipo; en el compendio compartido cada uno ve solo los suyos ---------- */
+const DR=(()=>{const lk=k=>"molinos-borradores-"+k,old={c:"molinos-borrador",i:"molinos-borrador-estudio"};
+  const migrate=k=>{try{const o=load(old[k]);if(o&&Object.values(o).some(v=>v&&(typeof v!=="object"||Object.keys(v).length))){const l=load(lk(k))||[];l.push({id:newId(),saved:new Date().toISOString(),data:o});save(lk(k),l)}localStorage.removeItem(old[k])}catch(_){}};
+  migrate("c");migrate("i");
+  const shared=()=>S.mode==="db"&&S.db&&S.me;
+  async function list(k){if(shared()){return await new Promise(ok=>{let un=null;const done=v=>{try{un&&un()}catch(_){}ok(v)};
+      un=S.db.collection("borradores").onSnapshot(snap=>{done(snap.docs.map(d=>{const x=d.data();let data={};try{data=JSON.parse(x.json||"{}")}catch(_){}return{id:d.id,saved:x.guardado,data,k:x.kind,autor:x.autor}}).filter(x=>x.k===k&&x.autor===S.me))},()=>done([]))})}
+    return(load(lk(k))||[]).map(x=>({...x,k}))}
+  async function put(k,data,id){id=id||newId();const now=new Date().toISOString();
+    if(shared()){await S.db.collection("borradores").doc(id).set({json:JSON.stringify(data),kind:k,autor:S.me,autorNombre:S.myName||"",titulo:data.titulo||"",guardado:now});return id}
+    const l=(load(lk(k))||[]).filter(x=>x.id!==id);l.push({id,saved:now,data});if(!save(lk(k),l))throw 0;return id}
+  async function del(k,id){if(!id)return;if(shared()){try{await S.db.collection("borradores").doc(id).delete()}catch(_){}return}save(lk(k),(load(lk(k))||[]).filter(x=>x.id!==id))}
+  /* ventana con la lista de borradores */
+  async function show(k,onOpen){dlgMode="drafts";$("#dTitle").textContent=k==="c"?"Mis borradores de charlas":"Mis borradores de investigaciones";$("#dBody").innerHTML='<p class="help">Cargando…</p>';
+    $("#dAct").innerHTML='<button class="btn pri" type="button" data-a="close">Cerrar</button>';$("#dAct").onclick=e=>{if(e.target.dataset.a==="close")dlg.close()};if(!dlg.open)dlg.showModal();
+    const l=(await list(k)).sort((a,b)=>String(b.saved).localeCompare(String(a.saved)));
+    const paint=()=>{$("#dBody").innerHTML=l.length?`<p class="help">${shared()?"Tus borradores se guardan en el compendio y puedes abrirlos desde cualquier equipo. Solo tú los ves.":"Los borradores quedan en este navegador."} Las fotos y archivos no se guardan en el borrador.</p>
+      <div class="tscroll"><table class="rt"><thead><tr><th scope="col">Título</th><th scope="col">Fecha de la ${k==="c"?"charla":"instalación"}</th><th scope="col">Guardado</th><th scope="col"></th></tr></thead><tbody>${l.map((x,i)=>`<tr><td>${esc(x.data?.titulo||"(sin título)")}</td><td>${esc(x.data?.fecha||x.data?.fechaInstalacion||"")}</td><td>${esc(fechaHora(x.saved))}</td>
+      <td><div class="dlc"><button type="button" class="mini" data-o="${i}">Abrir</button><button type="button" class="mini del" data-d="${i}">Eliminar</button></div></td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="help" style="padding:12px 0">No tienes borradores guardados. Usa «Guardar borrador» en el formulario para guardar uno.</p>`};
+    paint();$("#dBody").onclick=async e=>{const o=e.target.dataset.o,d=e.target.dataset.d;
+      if(o!=null){dlg.close();onOpen(l[+o])}
+      if(d!=null){const b=e.target;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="¿Seguro?";return}await del(k,l[+d].id);l.splice(+d,1);paint();cnt(k)}}}
+  async function cnt(k){try{const n=(await list(k)).length,b=$(k==="c"?"#draftsC":"#draftsI");if(b)b.textContent="Mis borradores"+(n?` (${n})`:"")}catch(_){}}
+  return{put,del,show,cnt}})();
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
   $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':"")+(presUrl(recInfo.r.data?.presLink)?`<a class="btn" href="${esc(presUrl(recInfo.r.data.presLink))}" target="_blank" rel="noopener noreferrer">Abrir presentación</a>`:"")+(recInfo.r.data?.presentacion?.id?(/\.pdf$/i.test(recInfo.r.data.presentacion.name||"")?'<button class="btn" type="button" data-a="presver">Ver presentación</button>':"")+'<button class="btn" type="button" data-a="pres">Descargar presentación</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
   $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&["word","orig","ver","pres","presver"].includes(a))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
@@ -1472,14 +1498,17 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.codigo=assignCode("c",o,prev);
     const rec={id:editId||newId(),data:o,fotos:up.ids,original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("c",rec);if(r!=="ok"){toast("#toastC",saveMsg(r,"Charla"));return}
-    try{localStorage.removeItem(KDC)}catch(_){}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("");MC.saved()
+    try{localStorage.removeItem(KDC)}catch(_){}if(draftC){DR.del("c",draftC);draftC=null;DR.cnt("c")}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("");MC.saved()
     toast("#toastC",saveMsg(r,"Charla")+(up.fail?` ${up.fail} foto(s) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
-clearBtn($("#clearC"),f,()=>{MC.reset();editId=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
-$("#draftC").onclick=()=>toast("#toastC",save(KDC,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
+clearBtn($("#clearC"),f,()=>{MC.reset();editId=null;draftC=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
+let draftC=null;
+$("#draftC").onclick=async()=>{const o=data();if(!o.titulo&&!o.fecha&&!o.expMolinos){toast("#toastC","Llena al menos el título o la fecha antes de guardar el borrador.");return}
+  try{draftC=await DR.put("c",o,draftC);toast("#toastC",S.mode==="db"?"Borrador guardado. Lo encuentras en «Mis borradores».":"Borrador guardado en este navegador. Lo encuentras en «Mis borradores».");DR.cnt("c")}catch(_){toast("#toastC","No se pudo guardar el borrador.")}};
+$("#draftsC").onclick=()=>DR.show("c",x=>{MC.reset();editId=null;fill(x.data);draftC=x.id;ws("");render();toast("#toastC","Borrador abierto. Al registrarlo, se quitará de tus borradores.");f.scrollIntoView({behavior:"smooth"})});
 function edit(r){MC.reset();editId=r.id;fill(r.data);fotos.setIds(r.fotos);render()}
 $("#ejC").onclick=()=>fill({estado:"Realizada",cliente:"Cooperativa Agraria Mórrope",cultivo:"Arroz",evento:"Campaña de fertilización 2026",fecha:"2026-11-20",tipo:"Presencial",oficina:"Chiclayo",objetivo:"Capacitar a productores en la interpretación del análisis de suelo y el uso seguro de fertilizantes.",organizadores:"Oficina Chiclayo – Área técnica",distribuidor:"Agroservicios del Norte",local:"Local comunal de Mórrope",departamento:"Lambayeque",provincia:"Lambayeque",distrito:"Mórrope",temas:["Estudio / análisis de suelo y agua","Manejo seguro de fertilizantes"],titulo:"Del análisis de suelo a la dosis correcta",expMolinos:"Ing. Ana Torres",asistentes:"45",perfil:"Pequeños productores",temasExpuestos:"Toma de muestras de suelo y agua\nLectura del análisis\nAlmacenamiento y aplicación segura",productos:"Línea de fertilizantes NPK",materiales:"Folletos y bolsas para muestreo",impacto:"45 productores capacitados; 12 solicitaron análisis de suelo.",invitados:[{n:"Luis Paredes",i:"Agencia Agraria Lambayeque"}]});
-fill(load(KDC));FR.push(render);return{ficha,edit}})();
+fill(null);FR.push(render);return{ficha,edit}})();
 
 /* ---------- INVESTIGACIÓN ---------- */
 const I=(()=>{const f=$("#fI"),live=$("#liveI"),anx=$("#anexos"),ubi=wireUbi(f);
@@ -1617,11 +1646,14 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.figs={suelo:a.figs,met:d.figs,res:b.figs,anx:c.figs};
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail+tf;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
-    try{localStorage.removeItem(KDI)}catch(_){}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
+    try{localStorage.removeItem(KDI)}catch(_){}if(draftI){DR.del("i",draftI);draftI=null;DR.cnt("i")}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
-clearBtn($("#clearI"),f,()=>{MI.reset();editId=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
-$("#draftI").onclick=()=>toast("#toastI",save(KDI,data())?"Borrador guardado en este navegador.":"Este navegador no permite guardar borradores.");
+clearBtn($("#clearI"),f,()=>{MI.reset();editId=null;draftI=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
+let draftI=null;
+$("#draftI").onclick=async()=>{const o=data();if(!o.titulo&&!o.fechaInstalacion){toast("#toastI","Llena al menos el título o la fecha antes de guardar el borrador.");return}
+  try{draftI=await DR.put("i",o,draftI);toast("#toastI",S.mode==="db"?"Borrador guardado. Lo encuentras en «Mis borradores».":"Borrador guardado en este navegador. Lo encuentras en «Mis borradores».");DR.cnt("i")}catch(_){toast("#toastI","No se pudo guardar el borrador.")}};
+$("#draftsI").onclick=()=>DR.show("i",x=>{MI.reset();editId=null;fill(x.data);draftI=x.id;wsI("");render();toast("#toastI","Borrador abierto. Al registrarlo, se quitará de tus borradores.");f.scrollIntoView({behavior:"smooth"})});
 function edit(r){MI.reset();editId=r.id;fill(r.data);const fg=r.data?.figs||{};iS.setIds(r.imgs?.suelo,fg.suelo);iM.setIds(r.imgs?.met,fg.met);iR.setIds(r.imgs?.res,fg.res);iA.setIds(r.imgs?.anx,fg.anx);render()}
 $("#ejI").onclick=()=>fill({tempMin:"19",tempMax:"31",tempProm:"25",tempNota:"Noches cálidas durante el macollamiento",latitud:"6°46'12'' S",longitud:"79°58'30'' O",altitud:"18",organizador:"Área técnica Chiclayo",sucursal:"Chiclayo",estado:"Concluido",cliente:"Fundo San José",fechaInstalacion:"2026-03-10",fechaConclusion:"2026-08-05",parametros:"Rendimiento (t/ha), altura de planta (cm), n.º de macollos por m²",tema:"Niveles de fertilización NPK en arroz",titulo:"Respuesta del arroz a tres niveles de fertilización NPK en Mórrope",autores:"Ana Torres, Luis Paredes",
   introduccion:"Los productores de la zona aplican fertilizante sin análisis previo de suelo. Este ensayo evalúa el efecto de tres niveles de NPK sobre el rendimiento.",
@@ -1632,7 +1664,7 @@ $("#ejI").onclick=()=>fill({tempMin:"19",tempMax:"31",tempProm:"25",tempNota:"No
   chart:{cols:["Tratamiento","Valor"],rows:[["T0","5.2"],["T1","7.4"],["T2","8.9"],["T3","9.1"]]},
   discusion:"El aumento de T2 a T3 no compensa el mayor costo de fertilizante.",conclusiones:"Se recomienda la dosis media (T2) previa verificación con análisis de suelo.",
   anexos:[{caption:"Tabla A1. Costo de fertilizante por tratamiento",cols:["Tratamiento","Costo (S/ por ha)"],rows:[["T1","1 450"],["T2","2 100"],["T3","2 780"]]}]});
-fill(load(KDI));FR.push(render);return{ficha,edit}})();
+fill({});FR.push(render);return{ficha,edit}})();
 
 /* ---------- LISTADO Y REPORTES ---------- */
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
