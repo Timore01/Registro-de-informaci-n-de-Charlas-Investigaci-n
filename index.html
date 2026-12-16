@@ -508,7 +508,9 @@ const CULTIVOS=[["Palto",/\bpalt(o|a|os|as)\b|aguacate/],["Arroz",/\barroz/],["C
   ["Mango",/\bmango/],["Cacao",/\bcacao/],["Papa",/\bpapa(s)?\b/],["Piña",/\bpina(s)?\b/],["Espárrago",/esparrago/],["Arándano",/arandano/],["Palma aceitera",/palma aceitera|\bpalma\b/],
   ["Hortalizas",/hortaliz|cebolla|tomate|\bajo\b|zapallo/],["Páprika / ají",/paprika|\baji\b|pimiento/],["Maracuyá",/maracuya/],["Uva",/\buvas?\b|vinedo/],["Caña de azúcar",/cana de azucar/],
   ["Cítricos",/citric|naranj|limon|mandarin|tangelo/],["Banano / plátano",/banano|platano/],["Algodón",/algodon/],["Leguminosas",/leguminos|arveja|frijol|menestra|pallar/]];
-function cultivosDe(text){const t=" "+String(text||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")+" ";return CULTIVOS.filter(([,re])=>re.test(t)).map(c=>c[0])}
+function cultivosDe(text){const t=(" "+String(text||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")+" ")
+  /* «color café», «manchas café», «café oscuro»: es un color, no el cultivo */
+  .replace(/\b(colou?r(es|acion)?|tono|tonalidad|manchas?|lesion(es)?|puntos?|halos?|bordes?|necrosis|coloracion)\s+(de\s+)?(color\s+)?(cafe|marron)s?\b/g," ").replace(/\b(cafe|marron)s?\s+(oscur|clar|rojiz|amarill|verdos|negruzc)\w*/g," ");return CULTIVOS.filter(([,re])=>re.test(t)).map(c=>c[0])}
 const DEPS=["Amazonas","Áncash","Apurímac","Arequipa","Ayacucho","Cajamarca","Callao","Cusco","Huancavelica","Huánuco","Ica","Junín","La Libertad","Lambayeque","Lima","Loreto","Madre de Dios","Moquegua","Pasco","Piura","Puno","San Martín","Tacna","Tumbes","Ucayali"];
 const $=s=>document.querySelector(s),dlg=$("#dlg");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1758,8 +1760,12 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
     {const sp=pickSpeakers(sl.slice(0,2),o.titulo);if(sp.length)o.expositor=sp.join(", ")}
     const fe=(typeof parseFecha==="function")&&parseFecha(first);if(fe)o.fecha=fe;
     o.tipo=/ensayo|investigaci[oó]n|tratamientos?\b|resultados de/i.test(first)?"Investigación / ensayo":/capacitaci[oó]n interna|inducci[oó]n/i.test(first)?"Capacitación interna":"Charla técnica";
-    if(typeof cultivosDe==="function"){const cnt=new Map();all.split(/\n/).forEach(l=>cultivosDe(l).forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));const tit=o.titulo?cultivosDe(o.titulo):[];
-      const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).filter(([,n],i)=>i===0||n>=3).slice(0,2).map(([c])=>c);o.cultivo=[...new Set([...tit,...top])].slice(0,2).join(", ")}
+    /* cultivo: el del título manda; solo si el título no nombra ninguno se busca en la portada y, al final, el que más se repite en toda la presentación */
+    if(typeof cultivosDe==="function"){const tit=o.titulo?cultivosDe(o.titulo):[];
+      if(tit.length)o.cultivo=tit.slice(0,3).join(", ");
+      else{const cov=cultivosDe(sl.slice(0,2).flat().map(l=>l.t).join(" "));if(cov.length)o.cultivo=cov.slice(0,2).join(", ");
+        else{const cnt=new Map();all.split(/\n/).forEach(l=>cultivosDe(l).forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
+          if(top[0]&&top[0][1]>=4&&(!top[1]||top[0][1]>=2*top[1][1]))o.cultivo=top[0][0]}}}
     if(o.titulo&&typeof temaDe==="function"){const tm=temaDe(o.titulo);if(tm&&norm(tm)!==norm(o.titulo))o.tema=tm}
     /* registro relacionado: mismo título (aunque sea parecido) o misma fecha */
     if(o.titulo){const tok=x=>new Set(norm(x).split(/[^a-z0-9ñ]+/).filter(w=>w.length>3)),a=tok(o.titulo);let best=null,bs=0;
