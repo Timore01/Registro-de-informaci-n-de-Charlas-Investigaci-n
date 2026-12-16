@@ -1369,7 +1369,7 @@ const PQ=(()=>{const ul=$("#pregList"),ta=f.elements.preguntas;let last=null;
   const load=()=>{if(ta.value===last)return;ul.innerHTML="";const qs=pregSplit(ta.value);(qs.length?qs:[""]).forEach(q=>add(q));ta.value=last=qs.join("\n")};
   $("#pregAdd").onclick=()=>{const em=[...ul.querySelectorAll("input")].find(i=>!i.value.trim());if(em){em.focus();return}add("",null,true)};
   return{load}})();
-function render(){syncPartC();PQ.load();const o=data();
+function render(){syncPartC();PQ.load();autoSave();const o=data();
   {const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLinkC");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}
   {const prev=compC.find(r=>r.id===editId),pc=nextCodePreview("c",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}
   {const t=premTotal(o);$("#premTot").textContent=t?`Valor total: S/ ${t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`:""}
@@ -1498,17 +1498,26 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.codigo=assignCode("c",o,prev);
     const rec={id:editId||newId(),data:o,fotos:up.ids,original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("c",rec);if(r!=="ok"){toast("#toastC",saveMsg(r,"Charla"));return}
-    try{localStorage.removeItem(KDC)}catch(_){}if(draftC){DR.del("c",draftC);draftC=null;DR.cnt("c")}editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("");MC.saved()
+    try{localStorage.removeItem(KDC)}catch(_){}if(draftC){DR.del("c",draftC);draftC=null;DR.cnt("c")}autoClear();editId=null;const fh=okBanner("c",o,o.codigo)+ficha(o,fotos.get().map(x=>x.url));showFicha(fh,()=>edit(rec),{k:"c",r:rec});fill(null);ws("");MC.saved()
     toast("#toastC",saveMsg(r,"Charla")+(up.fail?` ${up.fail} foto(s) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
-clearBtn($("#clearC"),f,()=>{MC.reset();editId=null;draftC=null;fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
+clearBtn($("#clearC"),f,()=>{MC.reset();editId=null;draftC=null;autoClear();fill(null);try{localStorage.removeItem(KDC)}catch(_){}ws("");render()},"#toastC");
 let draftC=null;
+/* autoguardado: lo que se está llenando se guarda solo en este navegador y se recupera al recargar */
+const AK="molinos-autoguardado-c";let atT=null,blankSig=null;
+function autoSave(){if(blankSig===null)return;clearTimeout(atT);atT=setTimeout(()=>{try{const o=data(),sig=JSON.stringify(o);if(sig===blankSig&&!draftC)localStorage.removeItem(AK);else localStorage.setItem(AK,JSON.stringify({o,draft:draftC,edit:editId,t:Date.now()}))}catch(_){}},600)}
+const autoClear=()=>{clearTimeout(atT);try{localStorage.removeItem(AK)}catch(_){}};
+window.addEventListener("beforeunload",e=>{if(fotos.get().some(x=>x.blob)){e.preventDefault();e.returnValue=""}});
+
 $("#draftC").onclick=async()=>{const o=data();if(!o.titulo&&!o.fecha&&!o.expMolinos){toast("#toastC","Llena al menos el título o la fecha antes de guardar el borrador.");return}
   try{draftC=await DR.put("c",o,draftC);toast("#toastC",S.mode==="db"?"Borrador guardado. Lo encuentras en «Mis borradores».":"Borrador guardado en este navegador. Lo encuentras en «Mis borradores».");DR.cnt("c")}catch(_){toast("#toastC","No se pudo guardar el borrador.")}};
 $("#draftsC").onclick=()=>DR.show("c",x=>{MC.reset();editId=null;fill(x.data);draftC=x.id;ws("");render();toast("#toastC","Borrador abierto. Al registrarlo, se quitará de tus borradores.");f.scrollIntoView({behavior:"smooth"})});
 function edit(r){MC.reset();editId=r.id;fill(r.data);fotos.setIds(r.fotos);render()}
 $("#ejC").onclick=()=>fill({estado:"Realizada",cliente:"Cooperativa Agraria Mórrope",cultivo:"Arroz",evento:"Campaña de fertilización 2026",fecha:"2026-11-20",tipo:"Presencial",oficina:"Chiclayo",objetivo:"Capacitar a productores en la interpretación del análisis de suelo y el uso seguro de fertilizantes.",organizadores:"Oficina Chiclayo – Área técnica",distribuidor:"Agroservicios del Norte",local:"Local comunal de Mórrope",departamento:"Lambayeque",provincia:"Lambayeque",distrito:"Mórrope",temas:["Estudio / análisis de suelo y agua","Manejo seguro de fertilizantes"],titulo:"Del análisis de suelo a la dosis correcta",expMolinos:"Ing. Ana Torres",asistentes:"45",perfil:"Pequeños productores",temasExpuestos:"Toma de muestras de suelo y agua\nLectura del análisis\nAlmacenamiento y aplicación segura",productos:"Línea de fertilizantes NPK",materiales:"Folletos y bolsas para muestreo",impacto:"45 productores capacitados; 12 solicitaron análisis de suelo.",invitados:[{n:"Luis Paredes",i:"Agencia Agraria Lambayeque"}]});
-fill(null);FR.push(render);return{ficha,edit}})();
+fill(null);blankSig=JSON.stringify(data());
+{const a=load(AK);if(a?.o){fill(a.o);draftC=a.draft||null;editId=a.edit&&compC.some(r=>r.id===a.edit)?a.edit:(a.edit||null);render();
+  toast("#toastC",`Se recuperó lo que estabas llenando${a.t?" ("+fechaHora(new Date(a.t).toISOString())+")":""}. Las fotos y archivos hay que volver a subirlos. «Borrar todo» lo descarta.`)}}
+FR.push(render);return{ficha,edit}})();
 
 /* ---------- INVESTIGACIÓN ---------- */
 const I=(()=>{const f=$("#fI"),live=$("#liveI"),anx=$("#anexos"),ubi=wireUbi(f);
@@ -1567,7 +1576,7 @@ function ficha(o,im){const sec=(n,t,inner)=>inner&&inner.trim()?`<div class="blk
   <div class="fb">${body.trim()?body:emptyFicha}</div></article>`}
 const curImgs=()=>({suelo:iS.get().map(x=>x.url),met:iM.get().map(x=>x.url),res:iR.get().map(x=>x.url),anx:iA.get().map(x=>x.url)});
 function missing(o){const m=REQ.filter(k=>!o[k]);if(!o.trat.rows.length)m.push("trat");return m}
-function render(){syncPartI();const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
+function render(){syncPartI();autoSave();const o=data();{const prev=compI.find(r=>r.id===editId),pc=nextCodePreview("i",o,prev);f.elements.codigo.value=editId?pc:"";f.elements.codigo.placeholder=pc?"Al guardar: "+pc:"Se asigna al guardar";if(editId)o.codigo=pc}live.innerHTML=ficha(o,curImgs());{const u=mapUrl(o.latitud,o.longitud),ml=$("#mapLink");ml.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener">Ver el punto en Google Maps</a> (${toDec(o.latitud,true).toFixed(5)}, ${toDec(o.longitud,false).toFixed(5)})`:o.latitud||o.longitud?"Revisa el formato de latitud y longitud.":"Completa latitud y longitud para ver el punto en el mapa."}const tot=REQ.length+1;$("#progI").style.width=Math.round((tot-missing(o).length)/tot*100)+"%";updCount()}
 f.addEventListener("input",render);f.addEventListener("change",render);
 $("#addAnx").onclick=()=>{addAnx();anx.lastChild.querySelector(".capin").focus();render()};
 $("#addResT").onclick=()=>{const b=$("#resTablas");addAnx(undefined,b);b.lastChild.querySelector(".capin").focus();render()};
@@ -1646,11 +1655,17 @@ async function saveIt(o){const btn=f.querySelector("[type=submit]");btn.disabled
     o.figs={suelo:a.figs,met:d.figs,res:b.figs,anx:c.figs};
     const rec={id:editId||newId(),data:o,imgs:{suelo:a.ids,met:d.ids,res:b.ids,anx:c.ids},original,autor:prev?.autor||S.me||null,creado:prev?.creado||new Date().toISOString()};
     const r=await persist("i",rec);const fail=a.fail+b.fail+c.fail+d.fail+tf;if(r!=="ok"){toast("#toastI",saveMsg(r,"Investigación"));return}
-    try{localStorage.removeItem(KDI)}catch(_){}if(draftI){DR.del("i",draftI);draftI=null;DR.cnt("i")}editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
+    try{localStorage.removeItem(KDI)}catch(_){}if(draftI){DR.del("i",draftI);draftI=null;DR.cnt("i")}autoClear();editId=null;const fh=okBanner("i",o,o.codigo)+ficha(o,curImgs());showFicha(fh,()=>edit(rec),{k:"i",r:rec});fill({});wsI("");MI.saved()
     toast("#toastI",saveMsg(r,"Investigación")+(fail?` ${fail} imagen(es) no se pudieron subir.`:""))}
   finally{btn.disabled=false}}
-clearBtn($("#clearI"),f,()=>{MI.reset();editId=null;draftI=null;fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
+clearBtn($("#clearI"),f,()=>{MI.reset();editId=null;draftI=null;autoClear();fill({});try{localStorage.removeItem(KDI)}catch(_){}wsI("");render()},"#toastI");
 let draftI=null;
+/* autoguardado: lo que se está llenando se guarda solo en este navegador y se recupera al recargar */
+const AK="molinos-autoguardado-i";let atT=null,blankSig=null;
+function autoSave(){if(blankSig===null)return;clearTimeout(atT);atT=setTimeout(()=>{try{const o=data(),sig=JSON.stringify(o);if(sig===blankSig&&!draftI)localStorage.removeItem(AK);else localStorage.setItem(AK,JSON.stringify({o,draft:draftI,edit:editId,t:Date.now()}))}catch(_){}},600)}
+const autoClear=()=>{clearTimeout(atT);try{localStorage.removeItem(AK)}catch(_){}};
+window.addEventListener("beforeunload",e=>{if([iS,iM,iR,iA].some(b=>b.get().some(x=>x.blob))){e.preventDefault();e.returnValue=""}});
+
 $("#draftI").onclick=async()=>{const o=data();if(!o.titulo&&!o.fechaInstalacion){toast("#toastI","Llena al menos el título o la fecha antes de guardar el borrador.");return}
   try{draftI=await DR.put("i",o,draftI);toast("#toastI",S.mode==="db"?"Borrador guardado. Lo encuentras en «Mis borradores».":"Borrador guardado en este navegador. Lo encuentras en «Mis borradores».");DR.cnt("i")}catch(_){toast("#toastI","No se pudo guardar el borrador.")}};
 $("#draftsI").onclick=()=>DR.show("i",x=>{MI.reset();editId=null;fill(x.data);draftI=x.id;wsI("");render();toast("#toastI","Borrador abierto. Al registrarlo, se quitará de tus borradores.");f.scrollIntoView({behavior:"smooth"})});
@@ -1664,7 +1679,10 @@ $("#ejI").onclick=()=>fill({tempMin:"19",tempMax:"31",tempProm:"25",tempNota:"No
   chart:{cols:["Tratamiento","Valor"],rows:[["T0","5.2"],["T1","7.4"],["T2","8.9"],["T3","9.1"]]},
   discusion:"El aumento de T2 a T3 no compensa el mayor costo de fertilizante.",conclusiones:"Se recomienda la dosis media (T2) previa verificación con análisis de suelo.",
   anexos:[{caption:"Tabla A1. Costo de fertilizante por tratamiento",cols:["Tratamiento","Costo (S/ por ha)"],rows:[["T1","1 450"],["T2","2 100"],["T3","2 780"]]}]});
-fill({});FR.push(render);return{ficha,edit}})();
+fill({});blankSig=JSON.stringify(data());
+{const a=load(AK);if(a?.o){fill(a.o);draftI=a.draft||null;editId=a.edit||null;render();
+  toast("#toastI",`Se recuperó lo que estabas llenando${a.t?" ("+fechaHora(new Date(a.t).toISOString())+")":""}. Las imágenes y archivos hay que volver a subirlos. «Borrar todo» lo descarta.`)}}
+FR.push(render);return{ficha,edit}})();
 
 /* ---------- LISTADO Y REPORTES ---------- */
 R=(()=>{const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
