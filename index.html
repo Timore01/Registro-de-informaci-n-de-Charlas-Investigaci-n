@@ -1774,6 +1774,8 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
     return o}
   $("#pFile").onchange=async()=>{const fl=$("#pFile").files[0];if(!fl)return;
     if(!/\.(pdf|pptx?)$/i.test(fl.name)){toast("#toastP","El archivo debe ser PDF o PowerPoint.");$("#pFile").value="";return}
+    /* otro archivo: reemplaza el anterior y todo lo que se había completado solo; lo escrito a mano se respeta */
+    nf=null;showCur();f.querySelectorAll(".auto").forEach(el=>{el.value=el.tagName==="SELECT"?(el.name==="tipo"?el.options[0].value:""):"";el.classList.remove("auto")});
     let filled=0,info=null;if(fl.size<300e6&&!/\.ppt$/i.test(fl.name)){toast("#toastP","Leyendo la presentación…");try{info=await readInfo(fl)}catch(_){info=null}}
     if(info){regOpts();for(const [k,v] of Object.entries(info)){const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
         if(el.tagName==="SELECT"){if(![...el.options].some(o=>o.value===v||o.text===v))continue;if(k==="registro"&&el.value)continue}el.value=v;el.classList.add("auto");filled++}}
