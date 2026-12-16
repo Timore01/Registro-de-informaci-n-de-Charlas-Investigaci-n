@@ -1716,12 +1716,20 @@ $("#rCopy").onclick=()=>{const t=aoa(cur).map(r=>r.map(v=>String(v).replace(/[\t
   navigator.clipboard?.writeText(t).then(()=>toast("#toastR","Tabla copiada. Pégala en Excel con Ctrl + V."),()=>toast("#toastR","No se pudo copiar."))};
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
 $("#rXlsx").onclick=async()=>{const btn=$("#rXlsx");if(!cur.length){toast("#toastR","No hay registros para descargar.");return}btn.disabled=true;
-  try{await loadXLSX();const wb=XLSX.utils.book_new(),data=aoa(cur),ws=XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"]=COLS.map(([k,t])=>({wch:Math.min(50,Math.max(t.length,...cur.map(x=>String(x[k]||"").length))+2)}));ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length-1,c:COLS.length-1}})};
-    XLSX.utils.book_append_sheet(wb,ws,"Registros");
+  try{if(!window.ExcelJS)await loadScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+    /* mismo aspecto que el resumen: encabezado verde en negrita, bordes gruesos, todo centrado */
+    const FONT="Aptos Narrow",B={style:"medium"},border={top:B,left:B,bottom:B,right:B},wb=new ExcelJS.Workbook();
+    const styled=(name,rows,widths,sumCol)=>{const ws=wb.addWorksheet(name.slice(0,31));ws.columns=widths.map(w=>({width:w}));
+      rows.forEach((v,i)=>{const r=ws.addRow(v);if(i===0)r.height=29.45;for(let c=1;c<=rows[0].length;c++){const cell=r.getCell(c);cell.border=border;cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};
+        cell.font={name:FONT,size:11,bold:i===0};if(i===0)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF00B050"}};
+        if(i>0&&typeof cell.value==="string"&&/^\d+(\.\d+)?$/.test(cell.value)&&cell.value.length<9)cell.value=+cell.value}});
+      if(sumCol){const L=ws.getColumn(sumCol).letter,sc=ws.addRow([]).getCell(sumCol);sc.value={formula:`SUM(${L}2:${L}${rows.length})`};sc.font={name:FONT,size:11,bold:true};sc.alignment={horizontal:"center",vertical:"middle"}}
+      ws.autoFilter={from:{row:1,column:1},to:{row:rows.length,column:rows[0].length}};return ws};
+    const data=aoa(cur),wid=COLS.map(([k,t])=>Math.min(60,Math.max(12,t.length+2,...cur.map(x=>Math.min(60,String(x[k]||"").length*.9+2))))),ai=COLS.findIndex(c=>c[0]==="asistentes");
+    styled("Registros",data,wid,ai>=0?ai+1:0);
     const g=$("#rGroup").value;if(g){const gs=groups(cur,g).map(([k,l])=>[glabel(g,k),l.length,l.filter(x=>x.k==="c").length,l.filter(x=>x.k==="i").length,l.reduce((a,x)=>a+(+x.asistentes||0),0)]);
-      const name=$("#rGroup").selectedOptions[0].textContent;const s2=XLSX.utils.aoa_to_sheet([[name,"Registros","Charlas","Investigaciones","Asistentes"],...gs]);s2["!cols"]=[{wch:40},{wch:10},{wch:10},{wch:15},{wch:12}];XLSX.utils.book_append_sheet(wb,s2,("Resumen por "+name).slice(0,31))}
-    const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"}),filename=`registros-charlas-investigaciones-${new Date().toISOString().slice(0,10)}.xlsx`;
+      const name=$("#rGroup").selectedOptions[0].textContent;styled("Resumen por "+name,[[name,"Registros","Charlas","Investigaciones","Asistentes"],...gs],[40,12,12,16,14],0)}
+    const buf=await wb.xlsx.writeBuffer(),filename=`registros-charlas-investigaciones-${new Date().toISOString().slice(0,10)}.xlsx`;
     const dl=window.claude?.use?await window.claude.use("downloads").catch(()=>null):null;
     if(dl){try{await dl.save({filename,data:new Blob([buf])});toast("#toastR","Excel descargado.")}catch(e){toast("#toastR",e?.code==="declined"?"Descarga cancelada.":"No se pudo descargar aquí. Usa «Copiar tabla» y pégala en Excel.")}}
     else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("#toastR","Excel descargado.")}}
