@@ -467,7 +467,7 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
     <label>Expositor(es)<input name="expositor" placeholder="Ej.: Araceli Barzola"></label>
     <label>Tema<input name="tema" placeholder="Ej.: Nutrición de cultivos"></label>
     <label>Cultivo(s)<input name="cultivo" placeholder="Ej.: Papa"></label>
-    <label class="w2">Registro relacionado <small>(opcional)</small><select name="registro"></select></label>
+    <label class="w2">Registro relacionado <small>(opcional)</small><select name="registro"></select><span class="help" id="pSug" hidden></span></label>
     <label class="w2">Enlace<input type="url" name="link" inputmode="url" placeholder="https://… (OneDrive, SharePoint o Google Drive)"></label>
     <div class="w2 lblx"><span>Archivo <small>(PDF o PowerPoint, hasta 15 MB)</small></span><input type="file" id="pFile" accept=".pdf,.pptx,.ppt"><div class="presCur" id="pCur"></div></div>
     <p class="help w4">Pon el enlace, el archivo o ambos. Si el PowerPoint pesa más de 15 MB, expórtalo a PDF o súbelo a OneDrive y pega el enlace.</p>
@@ -1789,17 +1789,31 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
       else{const cov=cultivosDe(sl.slice(0,2).flat().map(l=>l.t).join(" "));if(cov.length)o.cultivo=cov.slice(0,2).join(", ");
         else{const cnt=new Map();all.split(/\n/).forEach(l=>cultivosDe(l).forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
           if(top[0]&&top[0][1]>=4&&(!top[1]||top[0][1]>=2*top[1][1]))o.cultivo=top[0][0]}}}
-    /* registro relacionado: mismo título (aunque sea parecido) o misma fecha */
-    if(o.titulo){const tok=x=>new Set(norm(x).split(/[^a-z0-9ñ]+/).filter(w=>w.length>3)),a=tok(o.titulo);let best=null,bs=0;
-      [...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].forEach(([k,r])=>{const b=tok(r.data?.titulo);if(!a.size||!b.size)return;let n=0;a.forEach(w=>b.has(w)&&n++);
-        let sc=n/Math.min(a.size,b.size);if(o.fecha&&r.data?.fecha===o.fecha)sc+=.3;if(o.cultivo&&typeof cultivosDe==="function"){const rc=cultivosDe(r.data?.titulo||"");if(rc.length&&!rc.some(c=>o.cultivo.includes(c)))sc-=.4}if(sc>bs){bs=sc;best=k+":"+r.id}});if(bs>=.6)o.registro=best}
+    /* registro relacionado: solo si hay UNA coincidencia clara (título casi igual y además el mismo expositor o la misma fecha, o expositor y fecha a la vez); si hay dudas, se deja vacío */
+    {const stem=w=>w.replace(/(es|s)$/,""),tok=x=>new Set(norm(x).split(/[^a-z0-9ñ]+/).filter(w=>w.length>3).map(stem)),a=tok(o.titulo||"");
+      const ptoks=n=>norm(String(n||"").replace(TITLEP,"")).split(/[^a-zñ]+/).filter(w=>w.length>2);
+      const myNames=String(o.expositor||"").split(/\s*,\s*/).map(ptoks).filter(t=>t.length>=2);
+      const recNames=d=>{const out=[];const add=v=>{if(!v)return;if(Array.isArray(v))v.forEach(add);else if(typeof v==="object")Object.values(v).forEach(add);else String(v).split(/\s*(?:,|;|\/|\n|\s+y\s+)\s*/).forEach(n=>{const t=ptoks(n);if(t.length>=2)out.push(t)})};
+        [d.expMolinos,d.expositores,d.invitados,d.autores,d.expositor].forEach(add);return out};
+      const sameP=(x,y)=>{const [s1,l1]=x.length<=y.length?[x,y]:[y,x];return s1.filter(w=>l1.includes(w)).length>=Math.min(2,s1.length)};
+      const hits=[],sug=[];[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].forEach(([k,r])=>{const d=r.data||{},b=tok(d.titulo);
+        let ts=0;if(a.size&&b.size){let n=0;a.forEach(w=>b.has(w)&&n++);ts=n/Math.max(a.size,b.size)}
+        const expo=myNames.length&&recNames(d).some(rn=>myNames.some(mn=>sameP(mn,rn))),fecha=!!o.fecha&&d.fecha===o.fecha;
+        let cultOk=true;if(o.cultivo&&typeof cultivosDe==="function"){const rc=cultivosDe((d.titulo||"")+" "+(d.cultivo||""));if(rc.length&&!rc.some(c=>o.cultivo.includes(c)))cultOk=false}
+        if(!cultOk)return;
+        /* seguro: título casi igual + mismo expositor + misma fecha. Probable: dos de esas tres cosas (solo se sugiere, no se vincula) */
+        if(ts>=.6&&expo&&fecha)hits.push(k+":"+r.id);else if((ts>=.6&&(expo||fecha))||(expo&&fecha&&ts>=.3))sug.push(k+":"+r.id)});
+      if(hits.length===1)o.registro=hits[0];else if(!hits.length&&sug.length===1)o._sugerido=sug[0]}
     return o}
   $("#pFile").onchange=async()=>{const fl=$("#pFile").files[0];if(!fl)return;
     if(!/\.(pdf|pptx?)$/i.test(fl.name)){toast("#toastP","El archivo debe ser PDF o PowerPoint.");$("#pFile").value="";return}
     /* otro archivo: reemplaza el anterior y todo lo que se había completado solo; lo escrito a mano se respeta */
     nf=null;showCur();f.querySelectorAll(".auto").forEach(el=>{el.value=el.tagName==="SELECT"?(el.name==="tipo"?el.options[0].value:""):"";el.classList.remove("auto")});
     let filled=0,info=null;if(fl.size<300e6&&!/\.ppt$/i.test(fl.name)){toast("#toastP","Leyendo la presentación…");try{info=await readInfo(fl)}catch(_){info=null}}
-    if(info){regOpts();for(const [k,v] of Object.entries(info)){const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
+    {const h=$("#pSug");h.hidden=true;h.innerHTML="";if(info?._sugerido&&!f.elements.registro.value){regOpts();const op=[...f.elements.registro.options].find(o=>o.value===info._sugerido);
+      if(op){h.hidden=false;h.innerHTML=`Posible registro: <b>${esc(op.text)}</b>. No se vinculó porque no hay certeza (falta coincidir la fecha o el expositor). <button type="button" class="mini" id="pSugOk">Vincular este</button>`;
+        $("#pSugOk").onclick=()=>{f.elements.registro.value=info._sugerido;h.hidden=true}}}}
+    if(info){regOpts();for(const [k,v] of Object.entries(info)){if(k==="_sugerido")continue;const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
         if(el.tagName==="SELECT"){if(![...el.options].some(o=>o.value===v||o.text===v))continue;if(k==="registro"&&el.value)continue}el.value=v;el.classList.add("auto");filled++}}
     if(fl.size>PRES_MAX){toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. `:"")+`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB y no se puede adjuntar (máximo 15 MB): expórtalo a PDF o pega el enlace de OneDrive.`);$("#pFile").value="";return}
     nf=fl;showCur();toast("#toastP",filled?`Se completaron ${filled} campo(s) desde la presentación. Revisa lo marcado en amarillo.`:"No encontré datos para completar; llénalos a mano.")};
@@ -1808,7 +1822,7 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
     const items=[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].filter(([,r])=>!r.data?.historico||true).sort((a,b)=>String(b[1].data?.fecha||"").localeCompare(String(a[1].data?.fecha||"")));
     sel.innerHTML=`<option value="">— Ninguno —</option>`+items.map(([k,r])=>`<option value="${k}:${esc(r.id)}"${cur===k+":"+r.id?" selected":""}>${esc([code(k,r),pdd(r.data?.fecha||""),r.data?.titulo||"(sin título)"].filter(Boolean).join(" · ").slice(0,140))}</option>`).join("")};
   const open=on=>{f.hidden=!on;$("#pNew").setAttribute("aria-expanded",String(on));if(on){regOpts();f.elements.titulo.focus()}};
-  const reset=()=>{f.reset();nf=null;showCur();f.querySelectorAll(".bad,.auto").forEach(e=>e.classList.remove("bad","auto"))};
+  const reset=()=>{f.reset();nf=null;showCur();$("#pSug").hidden=true;f.querySelectorAll(".bad,.auto").forEach(e=>e.classList.remove("bad","auto"))};
   $("#pNew").onclick=()=>open(f.hidden);$("#pReset").onclick=()=>{reset();toast("#toastP","Formulario en blanco: sube otra presentación o llena los datos.");f.elements.titulo.focus()};$("#pCancel").onclick=()=>{reset();open(false)};
   f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),d=Object.fromEntries([...fd.entries()].map(([k,v])=>[k,String(v).trim()]));
     f.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"));
