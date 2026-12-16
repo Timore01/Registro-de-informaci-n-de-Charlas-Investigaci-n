@@ -1719,14 +1719,50 @@ const pdd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v.slice(8,10)+"/"+v.slice(5,7)+"/
 const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   const showCur=()=>{$("#pCur").innerHTML=nf?`<span>📎 ${esc(nf.name)} · ${nf.size<1e6?Math.max(1,Math.round(nf.size/1e3))+" KB":(nf.size/1e6).toFixed(1)+" MB"}</span><button type="button" class="x">Quitar</button>`:"";
     $("#pCur .x")?.addEventListener("click",()=>{nf=null;$("#pFile").value="";showCur()})};
-  $("#pFile").onchange=()=>{const fl=$("#pFile").files[0];if(!fl)return;
+  /* lee la presentación y completa el formulario: título, expositor, fecha, tipo, tema, cultivo y registro relacionado */
+  async function slidesOf(fl){
+    if(/\.pdf$/i.test(fl.name)){await loadPdfjs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await fl.arrayBuffer()),isEvalSupported:false}).promise,out=[];
+      for(let i=1;i<=Math.min(pdf.numPages,40);i++){const tc=await (await pdf.getPage(i)).getTextContent(),lines=[];let cur=null;
+        tc.items.forEach(it=>{const t=it.str,sz=Math.round(Math.abs(it.transform[3])),y=Math.round(it.transform[5]);if(!t.trim())return;
+          if(cur&&Math.abs(cur.y-y)<3){cur.t+=(cur.t.endsWith(" ")||t.startsWith(" ")?"":" ")+t;cur.sz=Math.max(cur.sz,sz)}else{cur={t,sz,y};lines.push(cur)}});
+        out.push(lines.map(l=>({t:l.t.replace(/\s+/g," ").trim(),sz:l.sz,title:false})).filter(l=>l.t))}return out}
+    if(/\.pptx$/i.test(fl.name)){if(!window.JSZip)await loadScript(JSZIP);const z=await JSZip.loadAsync(await fl.arrayBuffer());
+      const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]).slice(0,40),out=[];
+      for(const n of names){const x=new DOMParser().parseFromString(await z.file(n).async("string"),"application/xml"),lines=[];
+        x.querySelectorAll("sp").forEach(sp=>{const ph=sp.querySelector("nvPr ph"),isT=!!ph&&/title|ctrTitle/i.test(ph.getAttribute("type")||"");
+          sp.querySelectorAll("txBody p").forEach(pp=>{const t=[...pp.querySelectorAll("t")].map(e=>e.textContent).join("").replace(/\s+/g," ").trim();if(!t)return;
+            const sz=Math.max(0,...[...pp.querySelectorAll("rPr,endParaRPr")].map(r=>+(r.getAttribute("sz")||0)/100));lines.push({t,sz:sz||(isT?40:18),title:isT})})});
+        out.push(lines)}return out}
+    return[]}
+  const NAMEW="[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",PERS=new RegExp(`^(?:(?:Ing|Dr|Dra|Lic|Mg|MSc|M\\.Sc|Blgo|Bach)\\.?\\s+)?${NAMEW}(?:\\s+(?:[A-ZÁÉÍÓÚÑ]\\.|${NAMEW}|de|del|la)){1,4}$`);
+  async function readInfo(fl){const sl=await slidesOf(fl);if(!sl.length)return null;const s1=sl[0]||[],all=sl.flat().map(l=>l.t).join("\n"),first=sl.slice(0,2).flat().map(l=>l.t).join("\n"),o={};
+    const cand=s1.filter(l=>l.t.length>6&&!/^(charla t[eé]cnica|molinos|aprendiendo|creciendo|fertilizantes?)\b/i.test(l.t)&&!PERS.test(l.t));
+    const tl=cand.find(l=>l.title)||cand.slice().sort((a,b)=>b.sz-a.sz)[0];if(tl){o.titulo=tl.t;let i=s1.indexOf(tl);for(let k=0;k<3;k++){const nx=s1[++i];if(!nx||Math.abs(nx.sz-tl.sz)>tl.sz*.15||PERS.test(nx.t)||o.titulo.length+nx.t.length>170||(tl.title&&!nx.title&&nx.sz<tl.sz))break;o.titulo+=" "+nx.t}}
+    if(o.titulo&&o.titulo===o.titulo.toUpperCase())o.titulo=o.titulo.charAt(0)+o.titulo.slice(1).toLowerCase();
+    const per=sl.slice(0,2).flat().map(l=>l.t.replace(/^(por|expositor(?:a)?|ponente|a cargo de)\s*:?\s*/i,"")).filter(t=>PERS.test(t)&&t!==o.titulo);if(per.length)o.expositor=[...new Set(per)].slice(0,3).join(", ");
+    const fe=(typeof parseFecha==="function")&&parseFecha(first);if(fe)o.fecha=fe;
+    o.tipo=/ensayo|investigaci[oó]n|tratamientos?\b|resultados de/i.test(first)?"Investigación / ensayo":/capacitaci[oó]n interna|inducci[oó]n/i.test(first)?"Capacitación interna":"Charla técnica";
+    if(typeof cultivosDe==="function"){const cnt=new Map();all.split(/\n/).forEach(l=>cultivosDe(l).forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));const tit=o.titulo?cultivosDe(o.titulo):[];
+      const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).filter(([,n],i)=>i===0||n>=3).slice(0,2).map(([c])=>c);o.cultivo=[...new Set([...tit,...top])].slice(0,2).join(", ")}
+    if(o.titulo&&typeof temaDe==="function"){const tm=temaDe(o.titulo);if(tm&&norm(tm)!==norm(o.titulo))o.tema=tm}
+    /* registro relacionado: mismo título (aunque sea parecido) o misma fecha */
+    if(o.titulo){const tok=x=>new Set(norm(x).split(/[^a-z0-9ñ]+/).filter(w=>w.length>3)),a=tok(o.titulo);let best=null,bs=0;
+      [...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].forEach(([k,r])=>{const b=tok(r.data?.titulo);if(!a.size||!b.size)return;let n=0;a.forEach(w=>b.has(w)&&n++);
+        let sc=n/Math.min(a.size,b.size);if(o.fecha&&r.data?.fecha===o.fecha)sc+=.3;if(o.cultivo&&typeof cultivosDe==="function"){const rc=cultivosDe(r.data?.titulo||"");if(rc.length&&!rc.some(c=>o.cultivo.includes(c)))sc-=.4}if(sc>bs){bs=sc;best=k+":"+r.id}});if(bs>=.6)o.registro=best}
+    return o}
+  $("#pFile").onchange=async()=>{const fl=$("#pFile").files[0];if(!fl)return;
     if(!/\.(pdf|pptx?)$/i.test(fl.name)){toast("#toastP","El archivo debe ser PDF o PowerPoint.");$("#pFile").value="";return}
-    if(fl.size>PRES_MAX){toast("#toastP",`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB; el máximo es 15 MB. Expórtalo a PDF o pega el enlace.`);$("#pFile").value="";return}nf=fl;showCur()};
+    let filled=0,info=null;if(fl.size<300e6&&!/\.ppt$/i.test(fl.name)){toast("#toastP","Leyendo la presentación…");try{info=await readInfo(fl)}catch(_){info=null}}
+    if(info){regOpts();for(const [k,v] of Object.entries(info)){const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
+        if(el.tagName==="SELECT"){if(![...el.options].some(o=>o.value===v||o.text===v))continue;if(k==="registro"&&el.value)continue}el.value=v;el.classList.add("auto");filled++}}
+    if(fl.size>PRES_MAX){toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. `:"")+`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB y no se puede adjuntar (máximo 15 MB): expórtalo a PDF o pega el enlace de OneDrive.`);$("#pFile").value="";return}
+    nf=fl;showCur();toast("#toastP",filled?`Se completaron ${filled} campo(s) desde la presentación. Revisa lo marcado en amarillo.`:"No encontré datos para completar; llénalos a mano.")};
+  f.addEventListener("input",e=>e.target.classList?.remove("auto"));
   const regOpts=()=>{const sel=f.elements.registro,cur=sel.value,code=(k,r)=>codeOf(r)||"";
     const items=[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].filter(([,r])=>!r.data?.historico||true).sort((a,b)=>String(b[1].data?.fecha||"").localeCompare(String(a[1].data?.fecha||"")));
     sel.innerHTML=`<option value="">— Ninguno —</option>`+items.map(([k,r])=>`<option value="${k}:${esc(r.id)}"${cur===k+":"+r.id?" selected":""}>${esc([code(k,r),pdd(r.data?.fecha||""),r.data?.titulo||"(sin título)"].filter(Boolean).join(" · ").slice(0,140))}</option>`).join("")};
   const open=on=>{f.hidden=!on;$("#pNew").setAttribute("aria-expanded",String(on));if(on){regOpts();f.elements.titulo.focus()}};
-  const reset=()=>{f.reset();nf=null;showCur();f.querySelectorAll(".bad").forEach(e=>e.classList.remove("bad"))};
+  const reset=()=>{f.reset();nf=null;showCur();f.querySelectorAll(".bad,.auto").forEach(e=>e.classList.remove("bad","auto"))};
   $("#pNew").onclick=()=>open(f.hidden);$("#pCancel").onclick=()=>{reset();open(false)};
   f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),d=Object.fromEntries([...fd.entries()].map(([k,v])=>[k,String(v).trim()]));
     f.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"));
