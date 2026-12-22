@@ -458,7 +458,7 @@ a.mini{text-decoration:none;display:inline-flex;align-items:center}
 
 <main class="wrap" id="v-presentaciones" hidden>
   <div class="head">
-    <div><h1>Presentaciones <small class="pilot">piloto</small></h1><p>Las presentaciones de charlas e investigaciones, en un solo lugar: con enlace de OneDrive, SharePoint o Drive, o como archivo PDF o PowerPoint de hasta 15 MB.</p></div>
+    <div><h1>Presentaciones <small class="pilot">piloto</small></h1><p>Las presentaciones de charlas e investigaciones, en un solo lugar: con enlace de OneDrive, SharePoint o Drive, o como archivo PDF o PowerPoint de hasta 50 MB (los PowerPoint se comprimen solos al subirlos).</p></div>
     <div class="actions"><button class="btn pri" type="button" id="pNew" aria-expanded="false" aria-controls="pForm">+ Subir presentación</button></div>
   </div>
   <form class="pform" id="pForm" hidden novalidate>
@@ -725,7 +725,28 @@ async function upImgs(list){const ids=[],figs=[];let fail=0;
     else if(S.mode==="db")fail++;
     else if(x.blob){try{const id="l_"+newId();await LDB.put(id,x.blob);LURL.set(id,URL.createObjectURL(x.blob));x.id=id;ids.push(id)}catch(e){fail++}}}}
 /* documento original (Word o PDF) que se subió para llenar el registro */
-async function upOriginal(file,prev){if(!file)return prev||null;const name=file.name,pdf=/\.pdf$/i.test(name);
+/* ---------- compresión de Word y PowerPoint: se achican las fotos de adentro; textos, diseño y gráficos no cambian ---------- */
+async function shrinkOffice(file,opt={}){const name=file.name||"";if(!/\.(pptx|docx)$/i.test(name)||file.size<1.5e6)return file;
+  try{if(!window.JSZip)await loadScript(JSZIP);const z=await JSZip.loadAsync(file),maxSide=opt.maxSide||1600,q=opt.q||.8;
+    const media=Object.keys(z.files).filter(n=>/^(ppt|word)\/media\/[^/]+\.(png|jpe?g)$/i.test(n)),ren=new Map();let i=0;
+    for(const n of media){i++;opt.onProgress?.(i/media.length);const f=z.file(n),b=await f.async("blob");if(b.size<120000)continue;
+      let bm;try{bm=await createImageBitmap(b)}catch(_){continue}
+      const k=Math.min(1,maxSide/Math.max(bm.width,bm.height)),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k)),c=document.createElement("canvas");c.width=w;c.height=h;
+      const g=c.getContext("2d");g.drawImage(bm,0,0,w,h);bm.close?.();const png=/\.png$/i.test(n);let alpha=false;
+      if(png){const d=g.getImageData(0,0,w,h).data,st=Math.max(4,Math.floor(d.length/4/20000)*4);for(let j=3;j<d.length;j+=st)if(d[j]<250){alpha=true;break}}
+      /* PNG con transparencia: sigue siendo PNG (solo más chico). Sin transparencia: pasa a JPG. */
+      const out=await new Promise(ok=>c.toBlob(ok,png&&alpha?"image/png":"image/jpeg",q));if(!out||out.size>=b.size*.9)continue;
+      if(png&&!alpha){let nn=n.replace(/\.png$/i,".jpeg"),x=1;while(z.files[nn])nn=n.replace(/\.png$/i,`_${x++}.jpeg`);z.remove(n);z.file(nn,out);ren.set(n.split("/").pop(),nn.split("/").pop())}
+      else z.file(n,out)}
+    if(ren.size){/* los nombres cambiados se corrigen en todas las referencias */
+      for(const rn of Object.keys(z.files).filter(n=>/\.rels$/i.test(n)||n==="[Content_Types].xml")){let t=await z.file(rn).async("string"),t0=t;
+        ren.forEach((nv,old)=>{t=t.split("/media/"+old+'"').join("/media/"+nv+'"').split('media/'+old+'"').join('media/'+nv+'"')});
+        if(rn==="[Content_Types].xml"&&!/Extension="jpeg"/i.test(t))t=t.replace(/<Types([^>]*)>/,'<Types$1><Default Extension="jpeg" ContentType="image/jpeg"/>');
+        if(t!==t0)z.file(rn,t)}}
+    Object.keys(z.files).forEach(n=>{if(z.files[n].dir)delete z.files[n]});const blob=await z.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6},mimeType:file.type||undefined});
+    if(blob.size>=file.size*.95)return file;const nf=new File([blob],name,{type:file.type||blob.type});nf.origSize=file.size;return nf}
+  catch(_){return file}}
+async function upOriginal(file,prev){if(!file)return prev||null;if(/\.docx$/i.test(file.name||""))file=await shrinkOffice(file,{maxSide:1400});const name=file.name,pdf=/\.pdf$/i.test(name);
   if(S.mode==="db"){const dx=/\.docx$/i.test(name);if(!S.assets||!(pdf||dx)||(S.assets.get&&file.size>15e6))return prev||{name,id:null};try{const r=await S.assets.upload(file,{type:pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});return{id:r.id,name}}catch(_){return prev||{name,id:null}}}
   try{const id="l_"+newId();await LDB.put(id,file);LURL.set(id,URL.createObjectURL(file));return{id,name}}catch(_){return prev||{name,id:null}}}
 /* presentación (piloto): enlace y/o archivo PDF/PowerPoint de hasta 50 MB */
@@ -783,9 +804,12 @@ const DR=(()=>{const lk=k=>"molinos-borradores-"+k,old={c:"molinos-borrador",i:"
       if(d!=null){const b=e.target;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="¿Seguro?";return}await del(k,l[+d].id);l.splice(+d,1);paint();cnt(k)}}}
   async function cnt(k){try{const n=(await list(k)).length,b=$(k==="c"?"#draftsC":"#draftsI");if(b)b.textContent="Mis borradores"+(n?` (${n})`:"")}catch(_){}}
   return{put,del,show,cnt}})();
+const linkedPres=ri=>compP.filter(p=>p.data?.registro===ri.k+":"+ri.r.id&&(p.data.archivo?.id||p.data.link));
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
-  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word">Descargar Word</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':"")+(presUrl(recInfo.r.data?.presLink)?`<a class="btn" href="${esc(presUrl(recInfo.r.data.presLink))}" target="_blank" rel="noopener noreferrer">Abrir presentación</a>`:"")+(recInfo.r.data?.presentacion?.id?(/\.pdf$/i.test(recInfo.r.data.presentacion.name||"")?'<button class="btn" type="button" data-a="presver">Ver presentación</button>':"")+'<button class="btn" type="button" data-a="pres">Descargar presentación</button>':""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
-  $("#dAct").onclick=e=>{const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&["word","orig","ver","pres","presver"].includes(a))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
+  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word" title="La ficha del registro en Word (no es la presentación)">Descargar ficha (Word)</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':"")+(presUrl(recInfo.r.data?.presLink)?`<a class="btn" href="${esc(presUrl(recInfo.r.data.presLink))}" target="_blank" rel="noopener noreferrer">Abrir presentación</a>`:"")+(recInfo.r.data?.presentacion?.id?(/\.pdf$/i.test(recInfo.r.data.presentacion.name||"")?'<button class="btn" type="button" data-a="presver">Ver presentación</button>':"")+'<button class="btn" type="button" data-a="pres">Descargar presentación</button>':""):"")+(recInfo?linkedPres(recInfo).map((p,i,a)=>{const n=a.length>1?" "+(i+1):"";return(presUrl(p.data?.link)?`<a class="btn" href="${esc(presUrl(p.data.link))}" target="_blank" rel="noopener noreferrer">Abrir presentación${n}</a>`:"")+(p.data?.archivo?.id?`<button class="btn" type="button" data-lp="${i}" title="${esc(p.data.archivo.name||"")}">Descargar presentación${n} (${esc(((p.data.archivo.name||"").match(/\.(\w+)$/)||["",""])[1].toUpperCase()||"archivo")})</button>`:"")}).join(""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
+  $("#dAct").onclick=e=>{const lp=e.target.dataset?.lp;if(lp!=null&&recInfo){const p=linkedPres(recInfo)[+lp],b=e.target,old=b.textContent;b.disabled=true;b.textContent="Descargando…";
+      (async()=>{try{const bl=await origBlob(p.data.archivo);if(!bl)throw 0;await saveBlob(p.data.archivo.name||"presentacion.pptx",bl);b.textContent="Descargado"}catch(x){b.textContent=x?.code==="declined"?"Cancelado":"No se pudo"}finally{setTimeout(()=>{b.disabled=false;b.textContent=old},2000)}})();return}
+    const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&["word","orig","ver","pres","presver"].includes(a))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
     if(a==="copy")navigator.clipboard?.writeText($("#dBody").innerText).then(()=>e.target.textContent="Copiado",()=>e.target.textContent="No se pudo copiar")};
   if(!dlg.open)dlg.showModal()}
 
@@ -841,7 +865,9 @@ async function exportResumen(btn,cRecs=compC,iRecs=compI,suffix=""){const old=bt
   finally{setTimeout(()=>{btn.disabled=false;btn.textContent=old},2500)}}
 
 /* ---------- descargas: informe en Word generado y documento original ---------- */
-async function saveBlob(filename,blob){const dl=window.claude?.use?await window.claude.use("downloads").catch(()=>null):null;
+async function saveBlob(filename,blob){/* el tipo del archivo sale de su extensión, para que se abra con el programa correcto */
+  const MT={pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",ppt:"application/vnd.ms-powerpoint",pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+  const ext=(String(filename).match(/\.([a-z0-9]{2,5})$/i)||[])[1]?.toLowerCase();if(ext&&MT[ext]&&blob.type!==MT[ext])blob=new Blob([blob],{type:MT[ext]});const dl=window.claude?.use?await window.claude.use("downloads").catch(()=>null):null;
   if(dl){await dl.save({filename,data:blob});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const fileName=t=>String(t||"registro").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,70)||"registro";
@@ -1908,8 +1934,9 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
         h.onclick=e=>{const i=e.target.dataset?.sg;if(i==null)return;f.elements.registro.value=rows[+i].c.id;f.elements.registro.classList.remove("auto");h.hidden=true;toast("#toastP","Registro vinculado.")}}}}
     if(info){regOpts();for(const [k,v] of Object.entries(info)){if(k.startsWith("_"))continue;const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
         if(el.tagName==="SELECT"){if(![...el.options].some(o=>o.value===v||o.text===v))continue;if(k==="registro"&&el.value)continue}el.value=v;el.classList.add("auto");filled++}}
-    if(fl.size>PRES_MAX){toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. `:"")+`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB y no se puede adjuntar (máximo 50 MB): expórtalo a PDF o pega el enlace de OneDrive.`);$("#pFile").value="";return}
-    nf=fl;showCur();toast("#toastP",filled?`Se completaron ${filled} campo(s) desde la presentación. Revisa lo marcado en amarillo.`:"No encontré datos para completar; llénalos a mano.")};
+    let up=fl;if(/\.pptx$/i.test(fl.name)&&fl.size>1.5e6){toast("#toastP","Comprimiendo la presentación…");up=await shrinkOffice(fl,{onProgress:p=>toast("#toastP",`Comprimiendo la presentación… ${Math.round(p*100)} %`)})}
+    if(up.size>PRES_MAX){toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. `:"")+`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB ${up!==fl?" (aun comprimida pesa "+(up.size/1e6).toFixed(0)+" MB)":""} y no se puede adjuntar (máximo 50 MB): expórtalo a PDF o pega el enlace de OneDrive.`);$("#pFile").value="";return}
+    nf=up;showCur();const ahorro=up!==fl?` Se comprimió de ${(fl.size/1e6).toFixed(0)} MB a ${(up.size/1e6).toFixed(0)} MB.`:"";toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. Revisa lo marcado en amarillo.`:"No encontré datos para completar; llénalos a mano.")+ahorro)};
   f.addEventListener("input",e=>e.target.classList?.remove("auto"));
   const regOpts=()=>{const sel=f.elements.registro,cur=sel.value,code=(k,r)=>codeOf(r)||"";
     const items=[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].filter(([,r])=>!r.data?.historico||true).sort((a,b)=>String(b[1].data?.fecha||"").localeCompare(String(a[1].data?.fecha||"")));
