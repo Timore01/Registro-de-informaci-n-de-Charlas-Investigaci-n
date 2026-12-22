@@ -1977,7 +1977,7 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
         <td>${S.mode!=="db"||S.canEdit||(p.autor&&p.autor===S.me)?`<button type="button" class="mini del" data-pa="del">Eliminar</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`
       :`<p class="help" style="padding:18px">${all.length?"Ninguna presentación coincide con los filtros.":"Aún no hay presentaciones. Usa «+ Subir presentación» para agregar la primera."}</p>`}
   out.addEventListener("click",async e=>{const b=e.target.closest("[data-pa]");if(!b)return;const p=compP.find(x=>x.id===b.closest("tr").dataset.p);if(!p)return;const a=b.dataset.pa,d=p.data;
-    if(a==="reg"){const [k,...r]=d.registro.split(":"),id=r.join(":"),x=(k==="c"?compC:compI).find(z=>z.id===id);if(x)openRec(k,x);return}
+    if(a==="reg"){const [k,...r]=d.registro.split(":"),id=r.join(":"),x=(k==="c"?compC:compI).find(z=>z.id===id);if(x){await openRec(k,x);$("#dAct [data-a=word]")?.remove()}return}
     if(a==="ver"){const rr={data:{presentacion:d.archivo}};const old=b.textContent;b.textContent="Abriendo…";try{await viewOriginal("p",rr,null,"pres");$("#dAct [data-a=back]")?.remove()}finally{b.textContent=old}return}
     if(a==="dl"){const old=b.textContent;b.disabled=true;b.textContent="Descargando…";try{const bl=await origBlob(d.archivo);if(!bl)throw 0;await saveBlob(d.archivo.name||"presentacion",bl);b.textContent="Descargado"}catch(x){b.textContent=x?.code==="declined"?"Cancelado":"No se pudo"}finally{setTimeout(()=>{b.disabled=false;b.textContent=old},2000)}return}
     if(a==="del"){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="¿Eliminar? Confirmar";setTimeout(()=>{b.classList.remove("sure");b.textContent="Eliminar"},4000);return}
