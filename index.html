@@ -173,6 +173,7 @@ dialog::backdrop{background:#0f2b19aa}
 ul.preg{margin:4px 0 0;padding-left:20px}ul.preg li{margin:2px 0}
 .presCur{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-top:6px}.presCur:empty{display:none}.presCur .x{border:0;background:none;color:#a1261b;cursor:pointer;text-decoration:underline;font:inherit;font-size:13px}
 a.mini{text-decoration:none;display:inline-flex;align-items:center}
+.sugL{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.sugL li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;font-weight:500}.sugL small{color:#465B50}.sugL .mini{flex:none}
 .fbl{position:fixed;inset:0;background:rgba(10,40,26,.6);display:grid;place-items:center;z-index:60;padding:16px}
 .fbl[hidden]{display:none}
 .fbBox{background:#fff;color:#172B22;border-radius:14px;padding:26px 26px 22px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -1880,24 +1881,32 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
       const recNames=d=>{const out=[];const add=v=>{if(!v)return;if(Array.isArray(v))v.forEach(add);else if(typeof v==="object")Object.values(v).forEach(add);else String(v).split(/\s*(?:,|;|\/|\n|\s+y\s+)\s*/).forEach(n=>{const t=ptoks(n);if(t.length>=2)out.push(t)})};
         [d.expMolinos,d.expositores,d.invitados,d.autores,d.expositor].forEach(add);return out};
       const sameP=(x,y)=>{const [s1,l1]=x.length<=y.length?[x,y]:[y,x];return s1.filter(w=>l1.includes(w)).length>=Math.min(2,s1.length)};
-      const hits=[],sug=[];[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].forEach(([k,r])=>{const d=r.data||{},b=tok(d.titulo);
+      const hits=[],cands=[];[...compC.map(r=>["c",r]),...compI.map(r=>["i",r])].forEach(([k,r])=>{const d=r.data||{},b=tok(d.titulo);
         let ts=0;if(a.size&&b.size){let n=0;a.forEach(w=>b.has(w)&&n++);ts=n/Math.max(a.size,b.size)}
         const expo=myNames.length&&recNames(d).some(rn=>myNames.some(mn=>sameP(mn,rn))),fecha=!!o.fecha&&d.fecha===o.fecha;
         let cultOk=true;if(o.cultivo&&typeof cultivosDe==="function"){const rc=cultivosDe((d.titulo||"")+" "+(d.cultivo||""));if(rc.length&&!rc.some(c=>o.cultivo.includes(c)))cultOk=false}
+        /* puntaje para la lista de «registros que más se parecen»: fecha cercana, mismo expositor, mismo tema o cultivo, título parecido */
+        const why=[];let sc=0;if(expo){sc+=3;why.push("mismo expositor")}
+        if(o.fecha&&d.fecha){const dd=Math.abs((Date.parse(d.fecha)-Date.parse(o.fecha))/864e5);if(dd===0){sc+=3;why.push("misma fecha")}else if(dd<=7){sc+=2;why.push(Math.round(dd)===1?"1 día de diferencia":`${Math.round(dd)} días de diferencia`)}else if(dd<=31){sc+=1;why.push(`${Math.round(dd)} días de diferencia`)}}
+        if(ts>=.6){sc+=3;why.push("título casi igual")}else if(ts>=.3){sc+=1.5;why.push("título parecido")}
+        const rt=[...(d.temas||[]),d.tema].filter(Boolean);if(o.tema&&rt.some(t=>o.tema.split(/\s*,\s*/).includes(t))){sc+=1;why.push("mismo tema")}
+        if(o.cultivo&&typeof cultivosDe==="function"&&cultivosDe((d.titulo||"")+" "+(d.cultivo||"")).some(c=>o.cultivo.includes(c))){sc+=1;why.push("mismo cultivo")}
+        if(cultOk&&sc>=3&&(expo||ts>=.3||why.some(w=>/fecha|día/.test(w))))cands.push({id:k+":"+r.id,sc,why});
         if(!cultOk)return;
-        /* seguro: título casi igual + mismo expositor + misma fecha. Probable: dos de esas tres cosas (solo se sugiere, no se vincula) */
-        if(ts>=.6&&expo&&fecha)hits.push(k+":"+r.id);else if((ts>=.6&&(expo||fecha))||(expo&&fecha&&ts>=.3))sug.push(k+":"+r.id)});
-      if(hits.length===1)o.registro=hits[0];else if(!hits.length&&sug.length===1)o._sugerido=sug[0]}
+        /* vínculo automático solo con certeza: título casi igual + mismo expositor + misma fecha */
+        if(ts>=.6&&expo&&fecha)hits.push(k+":"+r.id)});
+      if(hits.length===1)o.registro=hits[0];o._cands=cands.filter(c=>c.id!==o.registro).sort((x,y)=>y.sc-x.sc).slice(0,5)}
     return o}
   $("#pFile").onchange=async()=>{const fl=$("#pFile").files[0];if(!fl)return;
     if(!/\.(pdf|pptx?)$/i.test(fl.name)){toast("#toastP","El archivo debe ser PDF o PowerPoint.");$("#pFile").value="";return}
     /* otro archivo: reemplaza el anterior y todo lo que se había completado solo; lo escrito a mano se respeta */
     nf=null;showCur();f.querySelectorAll(".auto").forEach(el=>{el.value=el.tagName==="SELECT"?(el.name==="tipo"?el.options[0].value:""):"";el.classList.remove("auto")});
     let filled=0,info=null;if(fl.size<300e6&&!/\.ppt$/i.test(fl.name)){toast("#toastP","Leyendo la presentación…");try{info=await readInfo(fl)}catch(_){info=null}}
-    {const h=$("#pSug");h.hidden=true;h.innerHTML="";if(info?._sugerido&&!f.elements.registro.value){regOpts();const op=[...f.elements.registro.options].find(o=>o.value===info._sugerido);
-      if(op){h.hidden=false;h.innerHTML=`Posible registro: <b>${esc(op.text)}</b>. No se vinculó porque no hay certeza (falta coincidir la fecha o el expositor). <button type="button" class="mini" id="pSugOk">Vincular este</button>`;
-        $("#pSugOk").onclick=()=>{f.elements.registro.value=info._sugerido;h.hidden=true}}}}
-    if(info){regOpts();for(const [k,v] of Object.entries(info)){if(k==="_sugerido")continue;const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
+    {const h=$("#pSug");h.hidden=true;h.innerHTML="";const cs=info?._cands||[];if(cs.length&&!f.elements.registro.value){regOpts();
+      const rows=cs.map(c=>({c,op:[...f.elements.registro.options].find(o=>o.value===c.id)})).filter(x=>x.op);
+      if(rows.length){h.hidden=false;h.innerHTML=`<b>Registros que más se parecen</b> (no se vinculó ninguno porque no hay certeza; elige si corresponde):<ul class="sugL">${rows.map(({c,op},i)=>`<li><span>${esc(op.text)}<br><small>${esc(c.why.join(" · "))}</small></span><button type="button" class="mini" data-sg="${i}">Vincular</button></li>`).join("")}</ul>`;
+        h.onclick=e=>{const i=e.target.dataset?.sg;if(i==null)return;f.elements.registro.value=rows[+i].c.id;f.elements.registro.classList.remove("auto");h.hidden=true;toast("#toastP","Registro vinculado.")}}}}
+    if(info){regOpts();for(const [k,v] of Object.entries(info)){if(k.startsWith("_"))continue;const el=f.elements[k];if(!el||!v||(el.value&&el.tagName!=="SELECT"&&k!=="tipo"))continue;
         if(el.tagName==="SELECT"){if(![...el.options].some(o=>o.value===v||o.text===v))continue;if(k==="registro"&&el.value)continue}el.value=v;el.classList.add("auto");filled++}}
     if(fl.size>PRES_MAX){toast("#toastP",(filled?`Se completaron ${filled} campo(s) desde la presentación. `:"")+`El archivo pesa ${(fl.size/1e6).toFixed(0)} MB y no se puede adjuntar (máximo 15 MB): expórtalo a PDF o pega el enlace de OneDrive.`);$("#pFile").value="";return}
     nf=fl;showCur();toast("#toastP",filled?`Se completaron ${filled} campo(s) desde la presentación. Revisa lo marcado en amarillo.`:"No encontré datos para completar; llénalos a mano.")};
