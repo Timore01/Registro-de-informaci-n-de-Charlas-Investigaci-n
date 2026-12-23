@@ -642,7 +642,7 @@ const PM=(()=>{let memo=null,sig="";
   const get=()=>{const g=compP.map(p=>p.id+(p.data?.registro||"")+(p.data?.noEs||[]).join()+(p.data?.fecha||"")).join("|")+"#"+compC.length+"#"+compI.length;if(!memo||g!==sig){sig=g;memo=build()}return memo};
   return{of:key=>get().S2[key]||{sure:[],maybe:[]},regOf:p=>p.data?.registro||get().rev[p.id]?.key||"",auto:p=>!p.data?.registro&&!!get().rev[p.id],why:p=>get().rev[p.id]?.why||[]}})();
 const presOf=(k,id)=>compP.filter(p=>p.data?.registro===k+":"+id).concat(PM.of(k+":"+id).sure);
-const presMaybe=(k,id)=>PM.of(k+":"+id).maybe;
+const presMaybe=()=>[];/* las «posibles» ya no se muestran: solo las vinculadas o las que coinciden con seguridad */
 async function viewPres(p,btn){const d=p.data||{};if(d.archivo?.id){await viewOriginal("p",{data:{presentacion:d.archivo}},btn,"pres");$("#dAct [data-a=back]")?.remove();return}
   const u=presUrl(d.link);if(u)window.open(u,"_blank","noopener")}
 /* vincular o descartar una presentación desde la ficha del registro (solo cambia el campo «registro» o la lista «no es») */
@@ -1855,7 +1855,7 @@ function rows(){const out=[];
     const acc=t=>/[^\x00-\x7f]/.test(t)?1:0;CANON.clear();for(const [k,m] of cnt)CANON.set(k,[...m.entries()].sort((a,b)=>acc(b[0])-acc(a[0])||b[1]-a[1])[0][0]);
     for(const x of out)x.expList=[...new Set(x.expList.map(n=>CANON.get(nameKey(n))||n))]}
   const cm=codeMap().map;
-  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);x.presN=presOf(x.k,x.id).length;x.presMb=x.presN?0:presMaybe(x.k,x.id).length;x.presTxt=x.presN?"Con presentación":x.presMb?"Posible presentación":"Sin presentación";
+  for(const x of out){x.codigo=cm.get(x.id)||"";x.cultList=[...new Set(String(x.cultivo||"").split(/\s*(?:,|;|\/|\s+y\s+)\s*/).map(c=>c.trim().replace(/[.]$/,"")).filter(c=>c&&c!=="-").flatMap(c=>{const m=cultivosDe(c);return m.length?m:[c.charAt(0).toUpperCase()+c.slice(1)]}))];x.anio=x.fecha?x.fecha.slice(0,4):"";x.mesN=x.fecha?+x.fecha.slice(5,7):0;x.mes=x.mesN?MESES[x.mesN-1]:"";x.expos=x.expList.join(", ");x.temas=x.temaList.join(", ");x.regPor=x.rec.data?.historico?"Histórico (importado)":(x.rec.autorNombre||"");x.regIso=x.rec.data?.historico?"":(x.rec.creado||"");x.regFecha=fechaHora(x.regIso);x.presN=presOf(x.k,x.id).length;x.presMb=0;x.presTxt=x.presN?"Con presentación":"Sin presentación";
     x.hay=[x.codigo,x.modalidad,x.tipo,x.titulo,x.organizador,x.expos,x.temas,x.lugar,x.suc,x.cultivo,x.cliente,x.estado,x.parametros,x.fecha,dd(x.fecha),x.regPor].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   return out}
 const F={fAnio:["anio","Todos"],fMes:["mes","Todos"],fExpo:["expList","Todos"],fTema:["temaList","Todos"],fLugar:["lugarKey","Todos"],fSuc:["suc","Todas"],fEstado:["estado","Todos"],fCultivo:["cultList","Todos"],fRegPor:["regPor","Todos"],fPres:["presTxt","Todas"]};
