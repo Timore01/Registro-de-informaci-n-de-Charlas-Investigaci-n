@@ -643,6 +643,8 @@ const PM=(()=>{let memo=null,sig="";
   return{of:key=>get().S2[key]||{sure:[],maybe:[]},regOf:p=>p.data?.registro||get().rev[p.id]?.key||"",auto:p=>!p.data?.registro&&!!get().rev[p.id],why:p=>get().rev[p.id]?.why||[]}})();
 const presOf=(k,id)=>compP.filter(p=>p.data?.registro===k+":"+id).concat(PM.of(k+":"+id).sure);
 const presMaybe=(k,id)=>PM.of(k+":"+id).maybe;
+async function viewPres(p,btn){const d=p.data||{};if(d.archivo?.id){await viewOriginal("p",{data:{presentacion:d.archivo}},btn,"pres");$("#dAct [data-a=back]")?.remove();return}
+  const u=presUrl(d.link);if(u)window.open(u,"_blank","noopener")}
 /* vincular o descartar una presentación desde la ficha del registro (solo cambia el campo «registro» o la lista «no es») */
 async function presSet(p,patch){const d={...p.data,...patch};
   if(S.mode==="db")await S.db.collection("presentaciones").doc(p.id).set({json:JSON.stringify(d),titulo:d.titulo||"",autor:p.autor||null,autorNombre:p.autorNombre||"",editorNombre:S.myName||"",creado:p.creado||new Date().toISOString(),actualizado:new Date().toISOString()});
@@ -839,8 +841,10 @@ const DR=(()=>{const lk=k=>"molinos-borradores-"+k,old={c:"molinos-borrador",i:"
 const regFecha=v=>{if(!v)return"";const [k,...rr]=String(v).split(":"),id=rr.join(":"),x=(k==="c"?compC:k==="i"?compI:[]).find(z=>z.id===id);return String(x?.data?.fecha||"").match(/^\d{4}-\d{2}-\d{2}/)?.[0]||""};
 const linkedPres=ri=>presOf(ri.k,ri.r.id).filter(p=>p.data.archivo?.id||p.data.link);
 function showFicha(html,onEdit,recInfo){dlgMode="ficha";$("#dTitle").textContent="Ficha del compendio";$("#dBody").innerHTML=html;
-  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word" title="La ficha del registro en Word (no es la presentación)">Descargar ficha (Word)</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':"")+(presUrl(recInfo.r.data?.presLink)?`<a class="btn" href="${esc(presUrl(recInfo.r.data.presLink))}" target="_blank" rel="noopener noreferrer">Abrir presentación</a>`:"")+(recInfo.r.data?.presentacion?.id?(/\.pdf$/i.test(recInfo.r.data.presentacion.name||"")?'<button class="btn" type="button" data-a="presver">Ver presentación</button>':"")+'<button class="btn" type="button" data-a="pres">Descargar presentación</button>':""):"")+(recInfo?linkedPres(recInfo).map((p,i,a)=>{const n=a.length>1?" "+(i+1):"";return(presUrl(p.data?.link)?`<a class="btn" href="${esc(presUrl(p.data.link))}" target="_blank" rel="noopener noreferrer">Abrir presentación${n}</a>`:"")+(p.data?.archivo?.id?`<button class="btn" type="button" data-lp="${i}" title="${esc(p.data.archivo.name||"")}">Descargar presentación${n} (${esc(((p.data.archivo.name||"").match(/\.(\w+)$/)||["",""])[1].toUpperCase()||"archivo")})</button>`:"")}).join(""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
-  $("#dAct").onclick=e=>{const lp=e.target.dataset?.lp;if(lp!=null&&recInfo){const p=linkedPres(recInfo)[+lp],b=e.target,old=b.textContent;b.disabled=true;b.textContent="Descargando…";
+  $("#dAct").innerHTML='<button class="btn" type="button" data-a="copy">Copiar texto</button>'+(recInfo?'<button class="btn" type="button" data-a="word" title="La ficha del registro en Word (no es la presentación)">Descargar ficha (Word)</button>'+(recInfo.r.original?.id?'<button class="btn" type="button" data-a="ver">Ver original</button><button class="btn" type="button" data-a="orig">Descargar original</button>':"")+(presUrl(recInfo.r.data?.presLink)?`<a class="btn" href="${esc(presUrl(recInfo.r.data.presLink))}" target="_blank" rel="noopener noreferrer">Abrir presentación</a>`:"")+(recInfo.r.data?.presentacion?.id?(/\.pdf$/i.test(recInfo.r.data.presentacion.name||"")?'<button class="btn" type="button" data-a="presver">Ver presentación</button>':"")+'<button class="btn" type="button" data-a="pres">Descargar presentación</button>':""):"")+(recInfo?linkedPres(recInfo).map((p,i,a)=>{const n=a.length>1?" "+(i+1):"";return(presUrl(p.data?.link)?`<a class="btn" href="${esc(presUrl(p.data.link))}" target="_blank" rel="noopener noreferrer">Abrir presentación${n}</a>`:"")+(p.data?.archivo?.id&&/\.(pdf|pptx)$/i.test(p.data.archivo.name||"")?`<button class="btn" type="button" data-lv="${i}">Ver presentación${n}</button>`:"")+(p.data?.archivo?.id?`<button class="btn" type="button" data-lp="${i}" title="${esc(p.data.archivo.name||"")}">Descargar presentación${n} (${esc(((p.data.archivo.name||"").match(/\.(\w+)$/)||["",""])[1].toUpperCase()||"archivo")})</button>`:"")}).join(""):"")+(onEdit?'<button class="btn" type="button" data-a="edit">Editar registro</button>':"")+'<button class="btn pri" type="button" data-a="close">Cerrar</button>';
+  $("#dAct").onclick=e=>{const lv=e.target.dataset?.lv;if(lv!=null&&recInfo){const p=linkedPres(recInfo)[+lv],b=e.target,old=b.textContent;b.textContent="Abriendo…";
+      viewOriginal("p",{data:{presentacion:p.data.archivo}},null,"pres").then(()=>{const bk=$("#dAct [data-a=back]");if(bk){bk.onclick=null;bk.addEventListener("click",ev=>{ev.stopPropagation();openRec(recInfo.k,recInfo.r)},true)}}).catch(()=>{b.textContent="No se pudo abrir"});return}
+    const lp=e.target.dataset?.lp;if(lp!=null&&recInfo){const p=linkedPres(recInfo)[+lp],b=e.target,old=b.textContent;b.disabled=true;b.textContent="Descargando…";
       (async()=>{try{const bl=await origBlob(p.data.archivo);if(!bl)throw 0;await saveBlob(p.data.archivo.name||"presentacion.pptx",bl);b.textContent="Descargado"}catch(x){b.textContent=x?.code==="declined"?"Cancelado":"No se pudo"}finally{setTimeout(()=>{b.disabled=false;b.textContent=old},2000)}})();return}
     const a=e.target.dataset.a;if(a==="close")dlg.close();if(recInfo&&["word","orig","ver","pres","presver"].includes(a))downloadRec(recInfo.k,recInfo.r,a,e.target);if(a==="edit"){onEdit();dlg.close();scrollTo(0,0)}
     if(a==="copy")navigator.clipboard?.writeText($("#dBody").innerText).then(()=>e.target.textContent="Copiado",()=>e.target.textContent="No se pudo copiar")};
@@ -976,6 +980,93 @@ async function buildDocx(kind,r){await loadDocx();const D=TNR(docx),o=r.data||{}
 async function origBlob(og){if(!og?.id)return null;return og.id.startsWith("l_")?await LDB.get(og.id):og.id.startsWith("f_")?await S.assets?.get(og.id):await (await fetch("/_blob/"+og.id)).blob()}
 let VURL=null;
 /* ver el documento original dentro de la página: PDF tal cual, Word convertido a texto con sus imágenes */
+/* ---------- vista de PowerPoint en el navegador: cada diapositiva con sus textos, imágenes, formas y tablas (vista simplificada) ---------- */
+let PVURLS=[];
+async function pptxHtml(blob){if(!window.JSZip)await loadScript(JSZIP);PVURLS.forEach(u=>URL.revokeObjectURL(u));PVURLS=[];
+  const z=await JSZip.loadAsync(blob),P=new DOMParser(),xml=async n=>{const f=z.file(n);return f?P.parseFromString(await f.async("string"),"application/xml"):null};
+  const NS={p:"http://schemas.openxmlformats.org/presentationml/2006/main",a:"http://schemas.openxmlformats.org/drawingml/2006/main",r:"http://schemas.openxmlformats.org/officeDocument/2006/relationships"};
+  const kids=(el,ns,name)=>el?[...el.children].filter(c=>c.namespaceURI===NS[ns]&&c.localName===name):[];
+  const kid=(el,ns,name)=>kids(el,ns,name)[0]||null;
+  const desc=(el,ns,name)=>el?el.getElementsByTagNameNS(NS[ns],name)[0]||null:null;
+  const dir=n=>n.replace(/[^/]+$/,""),join=(base,t)=>{const parts=(dir(base)+t).split("/"),o=[];for(const x of parts){if(x==="..")o.pop();else if(x!==".")o.push(x)}return o.join("/")};
+  const relsOf=async part=>{const d=await xml(dir(part)+"_rels/"+part.split("/").pop()+".rels"),m={};if(d)[...d.getElementsByTagName("Relationship")].forEach(r=>m[r.getAttribute("Id")]={t:join(part,r.getAttribute("Target")),type:r.getAttribute("Type")||"",ext:r.getAttribute("TargetMode")==="External"});return m};
+  const pres=await xml("ppt/presentation.xml");if(!pres)throw 0;const presRels=await relsOf("ppt/presentation.xml");
+  const sz=desc(pres,"p","sldSz"),W=+sz?.getAttribute("cx")||12192000,H=+sz?.getAttribute("cy")||6858000;
+  const order=[...pres.getElementsByTagNameNS(NS.p,"sldId")].map(s=>presRels[s.getAttributeNS(NS.r,"id")]?.t).filter(Boolean);
+  /* colores del tema */
+  const theme={};{const tr=Object.values(presRels).find(r=>/theme/.test(r.type));const td=tr&&await xml(tr.t);const cs=desc(td,"a","clrScheme");
+    if(cs)[...cs.children].forEach(c=>{const v=c.querySelector("*");theme[c.localName]=v?.getAttribute("val")==="windowText"?"000000":v?.getAttribute("lastClr")||v?.getAttribute("val")})}
+  const MAP={tx1:"dk1",bg1:"lt1",tx2:"dk2",bg2:"lt2"};
+  const color=el=>{if(!el)return"";const s=kid(el,"a","srgbClr"),sc=kid(el,"a","schemeClr"),sy=kid(el,"a","sysClr"),c=s||sc||sy;if(!c)return"";
+    let hex=s?s.getAttribute("val"):sc?theme[MAP[sc.getAttribute("val")]||sc.getAttribute("val")]:sy.getAttribute("lastClr");if(!hex)return"";
+    {const g=k2=>{const e=kid(c,"a",k2);return e?(+e.getAttribute("val"))/1e5:null},lm=g("lumMod"),lo=g("lumOff"),sh=g("shade"),ti=g("tint");
+      if(lm!=null||lo!=null||sh!=null||ti!=null){let [r,gg,b]=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+        if(lm!=null||lo!=null){const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);let h=0,sa=0,l=(mx+mn)/2;if(mx!==mn){const d=mx-mn;sa=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(gg-b)/d+(gg<b?6:0):mx===gg?(b-r)/d+2:(r-gg)/d+4;h/=6}
+          l=Math.min(1,Math.max(0,l*(lm??1)+(lo??0)));const q=l<.5?l*(1+sa):l+sa-l*sa,pp=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?pp+(q-pp)*6*t:t<.5?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp};[r,gg,b]=sa?[f(h+1/3),f(h),f(h-1/3)]:[l,l,l]}
+        if(sh!=null)[r,gg,b]=[r,gg,b].map(v=>v*sh);if(ti!=null)[r,gg,b]=[r,gg,b].map(v=>v+(1-v)*(1-ti));
+        hex=[r,gg,b].map(v=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,"0")).join("")}}
+    const al=kid(c,"a","alpha");return al?`rgba(${parseInt(hex.slice(0,2),16)},${parseInt(hex.slice(2,4),16)},${parseInt(hex.slice(4,6),16)},${(+al.getAttribute("val"))/1e5})`:"#"+hex};
+  const imgCache={};const imgUrl=async t=>{if(t in imgCache)return imgCache[t];const f=z.file(t);let u="";if(f&&/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(t)){const b=await f.async("blob");u=URL.createObjectURL(/\.svg$/i.test(t)?new Blob([b],{type:"image/svg+xml"}):b);PVURLS.push(u)}return imgCache[t]=u};
+  const pct=(v,t)=>(v/t*100).toFixed(3)+"%";
+  const phKey=sp=>{const ph=desc(kid(sp,"p","nvSpPr")||kid(sp,"p","nvPicPr")||sp,"p","ph");return ph?{type:ph.getAttribute("type")||"body",idx:ph.getAttribute("idx")}:null};
+  const findPh=(tree,k)=>{if(!tree||!k)return null;for(const sp of tree.getElementsByTagNameNS(NS.p,"sp")){const o=phKey(sp);if(!o)continue;if((k.idx&&o.idx===k.idx)||o.type===k.type||(/title/i.test(k.type)&&/title/i.test(o.type)))return sp}return null};
+  const xfrmOf=el=>{const x=desc(kid(el,"p","spPr")||kid(el,"p","grpSpPr")||el,"a","xfrm")||kid(el,"p","xfrm");if(!x)return null;const o=kid(x,"a","off"),e=kid(x,"a","ext");if(!o||!e)return null;
+    const co=kid(x,"a","chOff"),ce=kid(x,"a","chExt");return{x:+o.getAttribute("x"),y:+o.getAttribute("y"),w:+e.getAttribute("cx"),h:+e.getAttribute("cy"),cx:co?+co.getAttribute("x"):0,cy:co?+co.getAttribute("y"):0,cw:ce?+ce.getAttribute("cx"):0,ch:ce?+ce.getAttribute("cy"):0}};
+  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  async function render(tree,rels,ctx,T,layers){const out=[];if(!tree)return"";
+    for(const el of tree.children){const n=el.localName;
+      if(n==="grpSp"){const g=xfrmOf(el);let T2=T;if(g&&g.cw&&g.ch){const sx=g.w/g.cw,sy=g.h/g.ch;T2=p=>T({x:g.x+(p.x-g.cx)*sx,y:g.y+(p.y-g.cy)*sy,w:p.w*sx,h:p.h*sy})}out.push(await render(el,rels,ctx,T2,layers));continue}
+      if(!/^(sp|pic|graphicFrame|cxnSp)$/.test(n))continue;
+      if(desc(el,"p","cNvPr")?.getAttribute("hidden")==="1")continue;
+      const k=phKey(el);if(ctx==="tpl"&&k)continue;/* los marcadores de la plantilla no se dibujan */
+      let xf=xfrmOf(el);if(!xf&&k){for(const L of layers){const s=findPh(L,k);if(s&&(xf=xfrmOf(s)))break}}if(!xf)continue;
+      const b=T(xf);let st=`left:${pct(b.x,W)};top:${pct(b.y,H)};width:${pct(b.w,W)};height:${pct(b.h,H)};`;
+      const spPr=kid(el,"p","spPr"),sty=kid(el,"p","style"),noF=kid(spPr,"a","noFill");let fill=kid(spPr,"a","solidFill");const ln=kid(spPr,"a","ln");
+      if(!fill&&!noF&&!kid(spPr,"a","gradFill")&&!kid(spPr,"a","blipFill")&&sty&&+(kid(sty,"a","fillRef")?.getAttribute("idx")||0)>0)fill=kid(sty,"a","fillRef");
+      if(fill){const c=color(fill);if(c)st+=`background:${c};`}{const gf=kid(spPr,"a","gradFill");if(gf){const c=color(desc(gf,"a","gs"));if(c)st+=`background:${c};`}}
+      const fc=sty&&color(kid(sty,"a","fontRef"));if(fc)st+=`color:${fc};`;
+      {const pg=desc(spPr,"a","prstGeom")?.getAttribute("prst")||"";const CP={downArrow:"polygon(25% 0,75% 0,75% 50%,100% 50%,50% 100%,0 50%,25% 50%)",upArrow:"polygon(50% 0,100% 50%,75% 50%,75% 100%,25% 100%,25% 50%,0 50%)",rightArrow:"polygon(0 25%,50% 25%,50% 0,100% 50%,50% 100%,50% 75%,0 75%)",leftArrow:"polygon(0 50%,50% 0,50% 25%,100% 25%,100% 75%,50% 75%,50% 100%)",triangle:"polygon(50% 0,100% 100%,0 100%)",diamond:"polygon(50% 0,100% 50%,50% 100%,0 50%)",chevron:"polygon(0 0,75% 0,100% 50%,75% 100%,0 100%,25% 50%)",homePlate:"polygon(0 0,80% 0,100% 50%,80% 100%,0 100%)"}[pg];
+        if(CP)st+=`clip-path:${CP};`;if(/^(roundRect|flowChartAlternateProcess)$/.test(pg))st+="border-radius:8%/14%;"}
+      if(ln&&!kid(ln,"a","noFill")){const c=color(kid(ln,"a","solidFill"));if(c)st+=`border:${Math.max(1,(+ln.getAttribute("w")||9525)/12700*1.33).toFixed(1)}px solid ${c};`}
+      if(desc(spPr,"a","prstGeom")?.getAttribute("prst")==="ellipse")st+="border-radius:50%;";
+      const rot=+(desc(spPr,"a","xfrm")?.getAttribute("rot")||0);if(rot)st+=`transform:rotate(${rot/6e4}deg);`;
+      if(n==="pic"||desc(spPr,"a","blipFill")||kid(el,"p","blipFill")){const bl=desc(el,"a","blip"),id=bl?.getAttributeNS(NS.r,"embed"),r=id&&rels[id];const u=r&&!r.ext?await imgUrl(r.t):"";
+        const sr=desc(el,"a","srcRect"),cr=k2=>sr?(+(sr.getAttribute(k2)||0))/1e5:0,[cl,ct,crr,cb]=["l","t","r","b"].map(cr);
+        if(u&&(cl||ct||crr||cb)){const fw=1-cl-crr,fh=1-ct-cb;out.push(`<div style="position:absolute;${st}overflow:hidden"><img src="${u}" alt="" style="position:absolute;left:${(-cl/fw*100).toFixed(3)}%;top:${(-ct/fh*100).toFixed(3)}%;width:${(100/fw).toFixed(3)}%;height:${(100/fh).toFixed(3)}%;max-width:none"></div>`)}
+        else if(u)out.push(`<img src="${u}" alt="" style="position:absolute;${st}object-fit:${n==="pic"?"fill":"cover"}">`);else if(n==="pic")out.push(`<div style="position:absolute;${st}background:#eef2ef;border:1px dashed #b9c6bd"></div>`);if(n==="pic")continue}
+      if(n==="graphicFrame"){const tbl=desc(el,"a","tbl");if(tbl){const rows=kids(tbl,"a","tr").map(tr=>"<tr>"+kids(tr,"a","tc").map(tc=>{const t=[...tc.getElementsByTagNameNS(NS.a,"p")].map(p=>[...p.getElementsByTagNameNS(NS.a,"t")].map(x=>x.textContent).join("")).join("<br>");const c=color(kid(kid(tc,"a","tcPr"),"a","solidFill"));return`<td style="border:1px solid #c9d3cc;padding:2px 4px;${c?"background:"+c+";":""}">${esc2(t).replace(/&lt;br&gt;/g,"<br>")}</td>`}).join("")+"</tr>").join("");
+          out.push(`<div style="position:absolute;${st}overflow:hidden;font-size:calc(var(--u)*1.1)"><table style="border-collapse:collapse;width:100%;font-size:inherit">${rows}</table></div>`)}
+        else out.push(`<div style="position:absolute;${st}background:#f3f6f4;border:1px dashed #b9c6bd;display:flex;align-items:center;justify-content:center;color:#6b7a70;font-size:calc(var(--u)*1.4)">Gráfico (se ve al descargar)</div>`);continue}
+      const tb=kid(el,"p","txBody");if(!tb){if(fill||ln)out.push(`<div style="position:absolute;${st}"></div>`);continue}
+      /* tamaño de letra por defecto: del marcador de la plantilla, si lo hay */
+      let defSz=1800;if(k){defSz=/title/i.test(k.type)?3600:1800;for(const L of layers){const s=findPh(L,k);const d=s&&desc(s,"a","defRPr");if(d?.getAttribute("sz")){defSz=+d.getAttribute("sz");break}}}
+      const bp=desc(tb,"a","bodyPr"),anc=bp?.getAttribute("anchor"),fs=desc(bp,"a","normAutofit"),scale=fs?.getAttribute("fontScale")?(+fs.getAttribute("fontScale"))/1e5:1;
+      const paras=kids(tb,"a","p").map(p=>{const pPr=kid(p,"a","pPr"),al={ctr:"center",r:"right",just:"justify"}[pPr?.getAttribute("algn")]||"left",lvl=+(pPr?.getAttribute("lvl")||0);
+        const bu=kid(pPr,"a","buChar")?.getAttribute("char");
+        const runs=[...p.children].filter(c=>c.localName==="r"||c.localName==="br"||c.localName==="fld").map(r=>{if(r.localName==="br")return"<br>";const rp=kid(r,"a","rPr"),t=kid(r,"a","t")?.textContent||"";if(!t)return"";
+          const s=(+(rp?.getAttribute("sz")||desc(pPr,"a","defRPr")?.getAttribute("sz")||defSz))*scale/100,c=color(kid(rp,"a","solidFill"));
+          return`<span style="font-size:calc(var(--u)*${(s/10).toFixed(2)});${rp?.getAttribute("b")==="1"?"font-weight:700;":""}${rp?.getAttribute("i")==="1"?"font-style:italic;":""}${c?"color:"+c+";":""}">${esc2(t)}</span>`}).join("");
+        if(!runs.replace(/<br>/g,""))return`<div style="height:calc(var(--u)*${(defSz*scale/1000).toFixed(2)})"></div>`;
+        return`<div style="text-align:${al};margin-left:${lvl*4}%">${bu?esc2(bu)+" ":""}${runs}</div>`}).join("");
+      out.push(`<div style="position:absolute;${st}display:flex;flex-direction:column;justify-content:${anc==="ctr"?"center":anc==="b"?"flex-end":"flex-start"};padding:0.6% 0.8%;box-sizing:border-box;line-height:1.15;overflow:hidden;overflow-wrap:anywhere">${paras}</div>`)}
+    return out.join("")}
+  const bgOf=async(d,rels)=>{const bg=desc(d,"p","bg");if(!bg)return null;const c=color(desc(bg,"a","solidFill"));if(c)return`background:${c};`;const bl=desc(bg,"a","blip"),r=bl&&rels[bl.getAttributeNS(NS.r,"embed")];const u=r&&await imgUrl(r.t);return u?`background:url(${u}) center/cover;`:null};
+  const tplCache={};const slides=[];let i=0;
+  for(const sp of order){i++;const sd=await xml(sp);if(!sd)continue;const sr=await relsOf(sp);
+    const lp=Object.values(sr).find(r=>/slideLayout/.test(r.type))?.t;
+    if(lp&&!tplCache[lp]){const ld=await xml(lp),lr=await relsOf(lp),mp=Object.values(lr).find(r=>/slideMaster/.test(r.type))?.t,md=mp&&await xml(mp),mr=mp?await relsOf(mp):{};tplCache[lp]={ld,lr,md,mr}}
+    const tp=tplCache[lp]||{},layers=[desc(tp.ld,"p","spTree"),desc(tp.md,"p","spTree")].filter(Boolean);
+    const bg=(await bgOf(sd,sr))||(await bgOf(tp.ld,tp.lr||{}))||(await bgOf(tp.md,tp.mr||{}))||"background:#fff;";
+    const sShow=sd.documentElement.getAttribute("showMasterSp")!=="0",showMaster=sShow&&tp.ld?.documentElement?.getAttribute("showMasterSp")!=="0";
+    const id=p=>p;let inner="";
+    if(tp.md&&showMaster)inner+=await render(desc(tp.md,"p","spTree"),tp.mr,"tpl",id,[]);
+    if(tp.ld&&sShow)inner+=await render(desc(tp.ld,"p","spTree"),tp.lr,"tpl",id,[]);
+    inner+=await render(desc(sd,"p","spTree"),sr,"slide",id,layers);
+    slides.push(`<figure class="pvs"><div class="pvsl" style="aspect-ratio:${W}/${H};${bg}">${inner}</div><figcaption>Diapositiva ${i}</figcaption></figure>`)}
+  if(!slides.length)throw 0;
+  return`<style>.pvwrap{max-height:72vh;overflow:auto;background:#e9eeea;border:1px solid #cdd9d1;border-radius:8px;padding:14px}.pvs{margin:0 auto 16px;max-width:880px}.pvsl{position:relative;width:100%;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.18);container-type:inline-size;--u:calc(100cqw / ${(W/12700/10).toFixed(2)});font-family:Calibri,Arial,sans-serif;color:#000}.pvs figcaption{font-size:12px;color:#5b6b60;text-align:center;margin-top:4px}</style>
+    <div class="pvwrap">${slides.join("")}</div><p class="who">Vista simplificada del PowerPoint (${slides.length} diapositivas): algunos gráficos, efectos e imágenes especiales solo se ven al descargarla.</p>`}
+
 async function viewOriginal(kind,r,btn,which){const og=which==="pres"?r.data?.presentacion:r.original,old=btn?.textContent;if(!og?.id)return;if(btn){btn.disabled=true;btn.textContent="Abriendo…"}
   try{const blob=await origBlob(og);if(!blob)throw 0;if(VURL)URL.revokeObjectURL(VURL);VURL=null;const name=og.name||"Documento original";let body;
     if(/\.pdf$/i.test(name)||blob.type==="application/pdf"){VURL=URL.createObjectURL(new Blob([blob],{type:"application/pdf"}));body=`<iframe src="${VURL}" title="${esc(name)}" style="width:100%;height:72vh;border:1px solid #cdd9d1;border-radius:8px"></iframe>`}
@@ -983,6 +1074,7 @@ async function viewOriginal(kind,r,btn,which){const og=which==="pres"?r.data?.pr
       const t=document.createElement("template");t.innerHTML=out.value;t.content.querySelectorAll("script,iframe,object,embed,link,style").forEach(n=>n.remove());
       t.content.querySelectorAll("*").forEach(n=>{for(const a of [...n.attributes])if(/^on/i.test(a.name)||(a.name==="href"&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)});
       const d=document.createElement("div");d.append(t.content);body=`<div class="origView" style="max-height:72vh;overflow:auto;border:1px solid #cdd9d1;border-radius:8px;padding:18px 22px;background:#fff;line-height:1.5">${d.innerHTML}</div><p class="who">Vista simplificada del Word: el formato exacto se ve al descargarlo.</p>`}
+    else if(/\.pptx$/i.test(name))body=await pptxHtml(blob);
     else throw 0;
     dlgMode="orig";$("#dTitle").textContent=name;$("#dBody").innerHTML=body;
     $("#dAct").innerHTML='<button class="btn" type="button" data-a="dl">Descargar</button><button class="btn" type="button" data-a="back">Volver a la ficha</button><button class="btn pri" type="button" data-a="close">Cerrar</button>';
@@ -1783,7 +1875,7 @@ function groups(list,g){if(!g)return[["",list]];const m=new Map();
   const ent=[...m.entries()];ent.sort((a,b)=>!a[0]?1:!b[0]?-1:["anio","mes","fecha"].includes(g)?b[0].localeCompare(a[0]):a[0].localeCompare(b[0],"es"));return ent}
 const cell=(x,k)=>{const v=x[k];if(k==="tipo")return`<span class="badge ${x.k}">${esc(v)}</span>`;if(k==="fecha"||k==="fechaFin")return esc(dd(v));return esc(v)};
 function table(list){return`<div class="tscroll"><table class="rt"><thead><tr><th scope="col" class="selc"><span style="display:block;padding:10px" title="Marca los registros que quieras eliminar">✓</span></th><th scope="col"><span style="display:block;padding:10px">Descargar</span></th>${COLS.map(([k,t])=>`<th scope="col" aria-sort="${sortK===k?(sortD>0?"ascending":"descending"):"none"}"><button type="button" data-s="${k}">${esc(t)}${sortK===k?(sortD>0?" ▲":" ▼"):""}</button></th>`).join("")}</tr></thead>
-  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="ver" title="Ver ${esc(x.rec.original.name||"el documento original")}">Ver</button><button type="button" class="mini" data-dl="orig" title="Descargar ${esc(x.rec.original.name||"el documento original")}">Original</button>`:""}${x.presN?`<button type="button" class="mini" data-pres="${x.k}:${esc(x.id)}" title="Ver la(s) presentación(es) de este registro">Presentación${x.presN>1?" ("+x.presN+")":""}</button>`:x.presMb?`<button type="button" class="mini" data-dl="pmb" title="Hay una presentación parecida; ábrela para confirmar si es la misma">¿Presentación?</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+  <tbody>${list.map(x=>`<tr data-k="${x.k}" data-id="${esc(x.id)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${x.k}:${esc(x.id)}" ${SEL.has(x.k+":"+x.id)?"checked":""} aria-label="Seleccionar para eliminar"></td><td><div class="dlc"><button type="button" class="mini" data-dl="word" title="Informe en Word con formato numerado">Word</button>${x.rec.original?.id?`<button type="button" class="mini" data-dl="ver" title="Ver ${esc(x.rec.original.name||"el documento original")}">Ver</button><button type="button" class="mini" data-dl="orig" title="Descargar ${esc(x.rec.original.name||"el documento original")}">Original</button>`:""}${x.presN?`<button type="button" class="mini" data-pview="${x.k}:${esc(x.id)}" title="Ver la presentación aquí">Ver presentación${x.presN>1?" ("+x.presN+")":""}</button>`:x.presMb?`<button type="button" class="mini" data-dl="pmb" title="Hay una presentación parecida; ábrela para confirmar si es la misma">¿Presentación?</button>`:""}</div></td>${COLS.map(([k])=>`<td class="${k==="asistentes"||k==="anio"||k==="altitud"?"n":k.startsWith("fecha")?"d":["titulo","temas","lugar","parametros","temp"].includes(k)?"w":["organizador","expos","cliente","cultivo"].includes(k)?"m":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 let cur=[];const SEL=new Set();
 function selUI(){const b=$("#rDel");if(b.classList.contains("sure"))return;const n=[...SEL].filter(k=>{const [t,...r]=k.split(":");return(t==="c"?compC:compI).some(x=>x.id===r.join(":"))}).length;b.disabled=!n;b.textContent=`Eliminar seleccionados (${n})`}
 function render(){const all=rows();options(all);const list=filtered(all);cur=list;const g=$("#rGroup").value;
@@ -1801,7 +1893,8 @@ $("#rMoreBtn").onclick=()=>moreOpen($("#rMore").hidden);
 $("#fTipo").addEventListener("change",e=>{if(e.target.value)moreOpen(true)});
 $("#rFilters").addEventListener("change",moreLbl);
 $("#rOut").addEventListener("click",e=>{const cb=e.target.closest("[data-sel]");if(cb){e.stopPropagation();if(cb.checked)SEL.add(cb.dataset.sel);else SEL.delete(cb.dataset.sel);selUI();return}
-  if(e.target.closest("td.selc")||e.target.closest("a[href]"))return;{const pb=e.target.closest("[data-pres]");if(pb){P.showFor(pb.dataset.pres);return}}const d=e.target.closest("[data-dl]");if(d){const tr=d.closest("tr[data-id]"),list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r&&d.dataset.dl==="pmb"){openRec(tr.dataset.k,r);return}if(r)downloadRec(tr.dataset.k,r,d.dataset.dl,d);return}
+  if(e.target.closest("td.selc")||e.target.closest("a[href]"))return;{const pb=e.target.closest("[data-pres]");if(pb){P.showFor(pb.dataset.pres);return}}
+  {const pv=e.target.closest("[data-pview]");if(pv){const [k,...rr]=pv.dataset.pview.split(":"),l=presOf(k,rr.join(":"));if(l.length===1){const old=pv.textContent;pv.textContent="Abriendo…";viewPres(l[0],null).catch(()=>pv.textContent="No se pudo abrir").finally(()=>setTimeout(()=>pv.textContent=old,1500))}else P.showFor(pv.dataset.pview);return}}const d=e.target.closest("[data-dl]");if(d){const tr=d.closest("tr[data-id]"),list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r&&d.dataset.dl==="pmb"){openRec(tr.dataset.k,r);return}if(r)downloadRec(tr.dataset.k,r,d.dataset.dl,d);return}
   const b=e.target.closest("[data-s]");if(b){const k=b.dataset.s;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k.startsWith("fecha")||k==="anio"?-1:1}render();return}
   const tr=e.target.closest("tr[data-id]");if(tr){const list=tr.dataset.k==="c"?compC:compI,r=list.find(x=>x.id===tr.dataset.id);if(r)openRec(tr.dataset.k,r)}});
 $("#rOut").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-id]"))e.target.click()});
@@ -2013,7 +2106,7 @@ const P=(()=>{const f=$("#pForm"),out=$("#pOut");let nf=null,FOR="";const norm=t
     $("#pStats").innerHTML=`<span><b>${list.length}</b> de ${all.length} presentaciones</span>`+spaceHtml()+(FOR?`<span>Solo las de: <b>${esc(regName(FOR))}</b> <button type="button" class="mini" id="pAll">Ver todas</button></span>`:"");
     $("#pAll")?.addEventListener("click",()=>{FOR="";render()});
     out.innerHTML=list.length?`<div class="tscroll"><table class="rt plist"><thead><tr><th scope="col">Abrir</th><th scope="col">Título</th><th scope="col">Tipo</th><th scope="col">Expositor(es)</th><th scope="col">Tema / cultivo</th><th scope="col">Fecha</th><th scope="col">Registro relacionado</th><th scope="col">Subido por</th><th scope="col"></th></tr></thead><tbody>${list.map(p=>{const d=p.data,u=presUrl(d.link),a=d.archivo,pdf=/\.pdf$/i.test(a?.name||"");
-      return`<tr data-p="${esc(p.id)}"><td><div class="dlc">${u?`<a class="mini" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Enlace</a>`:""}${a?.id&&pdf?`<button type="button" class="mini" data-pa="ver">Ver</button>`:""}${a?.id?`<button type="button" class="mini" data-pa="dl" title="${esc(a.name)}">Descargar</button>`:""}</div></td>
+      return`<tr data-p="${esc(p.id)}"><td><div class="dlc">${u?`<a class="mini" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Enlace</a>`:""}${a?.id&&(pdf||/\.pptx$/i.test(a.name||""))?`<button type="button" class="mini" data-pa="ver">Ver</button>`:""}${a?.id?`<button type="button" class="mini" data-pa="dl" title="${esc(a.name)}">Descargar</button>`:""}</div></td>
         <td>${esc(d.titulo||"")}</td><td>${esc(d.tipo||"")}</td><td>${esc(d.expositor||"")}</td><td>${esc([d.tema,d.cultivo].filter(Boolean).join(" · "))}</td><td>${esc(pdd(d.fecha||regFecha(d.registro)))}</td>
         <td>${PM.regOf(p)?`<button type="button" class="mini" data-pa="reg">${esc(regName(PM.regOf(p)).slice(0,60))}</button>${PM.auto(p)?`<br><small title="${esc(PM.why(p).join(", "))}">coincide por ${esc(PM.why(p).join(", "))}</small>`:""}`:""}</td><td>${esc(p.autorNombre||"")}<br><small>${esc(fechaHora(p.creado))}</small></td>
         <td>${S.mode!=="db"||S.canEdit||(p.autor&&p.autor===S.me)?`<button type="button" class="mini del" data-pa="del">Eliminar</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`
